@@ -262,7 +262,7 @@ function PhotographyJobsPage() {
           <select
             value={filters.sort}
             onChange={(event) => updateFilter('sort', event.target.value)}
-            className="rounded-full border border-[color:var(--color-stroke)] bg-[#fffdf9] px-4 py-2.5 text-sm text-ink outline-none"
+            className="rounded-full border border-[color:var(--color-border-strong)] bg-white px-4 py-2.5 text-sm text-ink outline-none"
           >
             {sortOptions.map((option) => (
               <option key={option} value={option}>

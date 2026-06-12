@@ -4,7 +4,7 @@ function SectionHeading({ eyebrow, title, description, align = 'left' }) {
   return (
     <div className={`max-w-2xl ${alignment}`}>
       {eyebrow ? (
-        <p className="mb-3 text-xs font-semibold uppercase tracking-[0.35em] text-gold">
+        <p className="mb-3 text-xs font-semibold uppercase tracking-[0.35em] text-soft-ink">
           {eyebrow}
         </p>
       ) : null}

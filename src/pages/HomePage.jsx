@@ -1,253 +1,522 @@
-import { Link } from 'react-router-dom'
-import FaqItem from '../components/FaqItem'
-import PortfolioCard from '../components/PortfolioCard'
+import { Link, useNavigate } from 'react-router-dom'
+import { useEffect, useMemo, useState } from 'react'
 import SectionHeading from '../components/SectionHeading'
 import usePageTitle from '../hooks/usePageTitle'
+import { useAuth } from '../context/AuthContext'
+import { getMarketplacePhotographers } from '../lib/photographerDirectory'
+import { getPhotographerPublicProfile } from '../lib/photographerProfiles'
+import { fetchEventGalleryImages } from '../lib/portfolioImages'
 
-const smartMatchSteps = [
+const heroSearchDefaults = {
+  eventDate: new Date().toISOString().slice(0, 10),
+  category: 'Wedding',
+  serviceType: 'Photography',
+}
+
+const heroCategories = ['Wedding', 'Portrait', 'Birthday', 'Graduation', 'Sports', 'Events']
+const heroServiceTypes = ['Photography', 'Videography', 'Photo & Video']
+
+const featureSteps = [
   {
-    title: 'Tell us what you need',
-    description:
-      'Share your shoot type, budget, location, date, time, and preferred style.',
+    title: 'Smart Match',
+    description: 'Get tailored photographer matches based on your event, budget, and style.',
   },
   {
-    title: 'Get matched or browse manually',
-    description:
-      'Use Smart Match for recommendations or explore photographers by category, budget, and location.',
+    title: 'Compare photographers side by side',
+    description: 'Review portfolios, pricing, and availability in one clear comparison.',
   },
   {
-    title: 'Compare creators',
-    description:
-      'View portfolios, pricing, ratings, specialties, availability, and location in one place.',
-  },
-  {
-    title: 'Message or save',
-    description:
-      'Message photographers, save favourites, or send your request to selected creators.',
+    title: 'Message and confirm booking',
+    description: 'Receive quotes, align on details, and confirm your shoot in one thread.',
   },
 ]
 
-const chooseYourPathCards = [
-  {
-    title: 'I need a photographer',
-    description: 'Use Smart Match, browse photographers, or post a job request.',
-    buttonLabel: 'Start Smart Match',
-    to: '/book',
-  },
-  {
-    title: 'I am a photographer',
-    description: 'Create a profile, showcase your portfolio, and receive client requests.',
-    href: 'mailto:hello@photomatch.com?subject=Join%20PhotoMatch%20as%20a%20Creator',
-    buttonLabel: 'Join as a Creator',
-  },
-]
-
-const marketplaceCategories = [
+const fallbackCategoryCards = [
   {
     name: 'Wedding',
-    description: 'Compare wedding photographers for ceremonies, receptions, and couple portraits.',
-    image:
-      'https://images.unsplash.com/photo-1520854221256-17451cc331bf?auto=format&fit=crop&w=1200&q=80',
-  },
-  {
-    name: 'ROM',
-    description: 'Find creators for registration sessions, family coverage, and elegant city portraits.',
-    image:
-      'https://images.unsplash.com/photo-1522673607200-164d1b6ce486?auto=format&fit=crop&w=1200&q=80',
+    description: 'Elegant coverage for full-day celebrations.',
+    image: 'https://images.unsplash.com/photo-1520854221256-17451cc331bf?auto=format&fit=crop&w=1400&q=80',
   },
   {
     name: 'Portrait',
-    description: 'Browse portrait photographers for personal branding, lifestyle, and solo sessions.',
-    image:
-      'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=1200&q=80',
+    description: 'Personal sessions with a polished editorial feel.',
+    image: 'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=1400&q=80',
   },
   {
     name: 'Birthday',
-    description: 'Discover photographers for birthdays, family celebrations, and milestone moments.',
-    image:
-      'https://images.unsplash.com/photo-1464349095431-e9a21285b5f3?auto=format&fit=crop&w=1200&q=80',
-  },
-  {
-    name: 'Corporate Event',
-    description: 'Compare event photographers for conferences, launches, and business gatherings.',
-    image:
-      'https://images.unsplash.com/photo-1511578314322-379afb476865?auto=format&fit=crop&w=1200&q=80',
+    description: 'Family milestones and joyful celebrations.',
+    image: 'https://images.unsplash.com/photo-1464349095431-e9a21285b5f3?auto=format&fit=crop&w=1400&q=80',
   },
   {
     name: 'Graduation',
-    description: 'Find photographers for graduation shoots, family groups, and campus portraits.',
-    image:
-      'https://images.unsplash.com/photo-1523050854058-8df90110c9f1?auto=format&fit=crop&w=1200&q=80',
+    description: 'Campus portraits and family keepsakes.',
+    image: 'https://images.unsplash.com/photo-1523050854058-8df90110c9f1?auto=format&fit=crop&w=1400&q=80',
   },
   {
-    name: 'Product',
-    description: 'Explore creators for product campaigns, e-commerce shots, and launch visuals.',
-    image:
-      'https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=1200&q=80',
+    name: 'Sports',
+    description: 'Fast, energetic action and athlete-focused moments.',
+    image: 'https://images.unsplash.com/photo-1517649763962-0c623066013b?auto=format&fit=crop&w=1400&q=80',
   },
   {
-    name: 'Food',
-    description: 'Compare photographers for menus, cafes, restaurants, and social-first food content.',
-    image:
-      'https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=1200&q=80',
-  },
-  {
-    name: 'Real Estate',
-    description: 'Find creators for property listings, interiors, hospitality spaces, and lifestyle staging.',
-    image:
-      'https://images.unsplash.com/photo-1484154218962-a197022b5858?auto=format&fit=crop&w=1200&q=80',
+    name: 'Events',
+    description: 'Live coverage for launches, celebrations, and gatherings.',
+    image: 'https://images.unsplash.com/photo-1511578314322-379afb476865?auto=format&fit=crop&w=1400&q=80',
   },
 ]
 
-const platformBenefits = [
+const fallbackCreators = [
   {
-    title: 'Smart recommendations',
-    description: 'Get top photographer matches based on your shoot details.',
+    id: 'featured-charles',
+    name: 'Aurelia Tan',
+    tagline: 'Wedding Photographer',
+    location: 'Singapore',
+    rating: 5,
+    startingPrice: 800,
+    coverPhoto: 'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=1200&q=80',
   },
   {
-    title: 'Easy comparison',
-    description: 'Compare portfolio style, pricing, ratings, location, and availability.',
+    id: 'featured-isa',
+    name: 'Theo Lim',
+    tagline: 'ROM Photographer',
+    location: 'Singapore',
+    rating: 4.9,
+    startingPrice: 650,
+    coverPhoto: 'https://images.unsplash.com/photo-1511285560929-80b456fea0bc?auto=format&fit=crop&w=1200&q=80',
   },
   {
-    title: 'Job request listings',
-    description: 'Post your photography request so available photographers can respond.',
-  },
-]
-
-const budgetFilters = [
-  {
-    title: 'Under S$500',
-    description: 'Explore affordable photographers for short sessions, portraits, and simple event coverage.',
+    id: 'featured-jo',
+    name: 'Maya Ong',
+    tagline: 'Portrait Photographer',
+    location: 'Singapore',
+    rating: 5,
+    startingPrice: 500,
+    coverPhoto: 'https://images.unsplash.com/photo-1529636798458-92182e662485?auto=format&fit=crop&w=1200&q=80',
   },
   {
-    title: 'S$500 - S$1,500',
-    description: 'Compare popular mid-range creators for birthdays, ROMs, portraits, and branded shoots.',
-  },
-  {
-    title: 'S$1,500 - S$3,000',
-    description: 'Find experienced photographers for weddings, events, and larger commercial work.',
-  },
-  {
-    title: 'S$3,000+',
-    description: 'Browse premium creators for full-day coverage, campaigns, and destination assignments.',
-  },
-]
-
-const testimonials = [
-  {
-    quote: 'PhotoMatch helped us compare photographers without messaging ten people one by one.',
-    name: 'Client using Smart Match',
-  },
-  {
-    quote: 'We posted our shoot request and quickly found creators within our budget.',
-    name: 'Event client',
-  },
-  {
-    quote: 'The Smart Match flow made it easier to find photographers who actually fit our event.',
-    name: 'Birthday event client',
+    id: 'featured-eli',
+    name: 'Kai Soh',
+    tagline: 'Event Photographer',
+    location: 'Singapore',
+    rating: 4.8,
+    startingPrice: 720,
+    coverPhoto: 'https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=1200&q=80',
   },
 ]
 
-const faqs = [
-  {
-    question: 'How does Smart Match work?',
-    answer:
-      'Smart Match asks about your shoot type, budget, location, date, time, style, and deliverables, then recommends creators who fit those details best.',
-  },
-  {
-    question: 'Can I browse photographers without using Smart Match?',
-    answer:
-      'Yes. You can browse photographers manually, compare profiles, and contact creators directly without going through the Smart Match flow.',
-  },
-  {
-    question: 'Can photographers respond to my job request?',
-    answer:
-      'Yes. If you post a job request, photographers can review the brief and respond if they are available and suitable for the shoot.',
-  },
-  {
-    question: 'Do I need to pay online to confirm?',
-    answer:
-      'No. This version of PhotoMatch focuses on discovery, matching, and messaging. Online payment is not included yet.',
-  },
-  {
-    question: 'Is PhotoMatch the photographer or the marketplace?',
-    answer:
-      'PhotoMatch is a marketplace that helps clients discover, compare, and contact photographers. The photographers provide the actual photography services.',
-  },
+const trustBadges = [
+  { icon: '◎', label: 'Verified photographers' },
+  { icon: '⇄', label: 'Compare easily' },
+  { icon: '◈', label: 'Message & book securely' },
 ]
+
+const calendarWeekdays = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa']
+
+function getMonthStart(date) {
+  return new Date(date.getFullYear(), date.getMonth(), 1)
+}
+
+function addCalendarMonths(date, offset) {
+  return new Date(date.getFullYear(), date.getMonth() + offset, 1)
+}
+
+function buildCalendarDays(monthDate) {
+  const start = getMonthStart(monthDate)
+  const gridStart = new Date(start)
+  gridStart.setDate(1 - start.getDay())
+
+  return Array.from({ length: 35 }, (_, index) => {
+    const value = new Date(gridStart)
+    value.setDate(gridStart.getDate() + index)
+    return value
+  })
+}
+
+function formatHeroDateLabel(value) {
+  if (!value) {
+    return 'Select date'
+  }
+
+  const date = new Date(`${value}T00:00:00`)
+
+  if (Number.isNaN(date.getTime())) {
+    return 'Select date'
+  }
+
+  return date.toLocaleDateString('en-SG', {
+    day: '2-digit',
+    month: 'long',
+    year: 'numeric',
+  })
+}
+
+function formatCalendarMonthLabel(value) {
+  return value.toLocaleDateString('en-SG', {
+    month: 'long',
+    year: 'numeric',
+  })
+}
+
+function normalizeCategoryKey(value) {
+  return String(value || '')
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '')
+}
+
+const categoryAliases = {
+  wedding: new Set(['wedding']),
+  portrait: new Set(['portrait']),
+  birthday: new Set(['birthday']),
+  graduation: new Set(['graduation']),
+  sports: new Set(['sports', 'sport']),
+  events: new Set(['events', 'event']),
+}
 
 function HomePage() {
   usePageTitle('PhotoMatch')
+  const navigate = useNavigate()
+  const { users, publicPhotographerProfiles } = useAuth()
+  const [heroFilters, setHeroFilters] = useState(heroSearchDefaults)
+  const [categoryCards, setCategoryCards] = useState(fallbackCategoryCards)
+  const [openHeroPanel, setOpenHeroPanel] = useState(null)
+  const [calendarMonth, setCalendarMonth] = useState(() => getMonthStart(new Date()))
+
+  const marketplaceCreators = useMemo(
+    () => getMarketplacePhotographers(users, publicPhotographerProfiles),
+    [publicPhotographerProfiles, users],
+  )
+
+  const featuredCreators = useMemo(() => {
+    if (!marketplaceCreators.length) {
+      return fallbackCreators
+    }
+
+    return marketplaceCreators
+      .slice()
+      .sort((first, second) => {
+        const firstProfile = getPhotographerPublicProfile(first, users)
+        const secondProfile = getPhotographerPublicProfile(second, users)
+        return (secondProfile.rating || 0) - (firstProfile.rating || 0)
+      })
+      .slice(0, 3)
+      .map((creator, index) => {
+        const profile = getPhotographerPublicProfile(creator, users)
+
+        return {
+          id: creator.id,
+          name: profile.name,
+          tagline: profile.tagline,
+          location: profile.location,
+          rating: profile.rating,
+          startingPrice: profile.startingPrice,
+          coverPhoto: profile.coverPhoto || creator.coverPhoto || creator.portfolioSamples?.[0] || fallbackCreators[index % fallbackCreators.length].coverPhoto,
+        }
+      })
+  }, [marketplaceCreators, users])
+
+  useEffect(() => {
+    let isCancelled = false
+
+    async function loadCategoryCards() {
+      try {
+        const galleryRows = await fetchEventGalleryImages()
+
+        if (isCancelled) {
+          return
+        }
+
+        const nextCards = fallbackCategoryCards.map((card) => {
+          const aliases = categoryAliases[normalizeCategoryKey(card.name)] || new Set([normalizeCategoryKey(card.name)])
+          const matchedRow = galleryRows.find((row) => aliases.has(normalizeCategoryKey(row.eventType)))
+          const previewImage = matchedRow?.photos?.[0]?.image
+
+          return previewImage
+            ? {
+                ...card,
+                image: previewImage,
+              }
+            : card
+        })
+
+        setCategoryCards(nextCards)
+      } catch {
+        if (!isCancelled) {
+          setCategoryCards(fallbackCategoryCards)
+        }
+      }
+    }
+
+    loadCategoryCards()
+
+    return () => {
+      isCancelled = true
+    }
+  }, [])
+
+  function updateHeroFilter(key, value) {
+    setHeroFilters((current) => ({
+      ...current,
+      [key]: value,
+    }))
+  }
+
+  function toggleHeroPanel(panelName) {
+    setOpenHeroPanel((current) => (current === panelName ? null : panelName))
+  }
+
+  function handleHeroDateChange(value) {
+    updateHeroFilter('eventDate', value)
+    setCalendarMonth(getMonthStart(new Date(`${value}T00:00:00`)))
+    setOpenHeroPanel(null)
+  }
+
+  function handleFindPhotographer() {
+    navigate('/photographers')
+  }
+
+  const calendarDays = useMemo(() => buildCalendarDays(calendarMonth), [calendarMonth])
+  const selectedDateValue = heroFilters.eventDate
+    ? new Date(`${heroFilters.eventDate}T00:00:00`)
+    : null
 
   return (
     <div>
-      <section className="mx-auto max-w-7xl px-6 py-16 lg:px-10 lg:py-24">
-        <div>
-          <p className="text-sm font-semibold uppercase tracking-[0.4em] text-gold">
-            Photography marketplace and Smart Match platform
-          </p>
-          <h1 className="mt-6 max-w-4xl font-display text-6xl leading-none text-ink sm:text-7xl">
-            Find and compare photographers for your shoot in one place.
-          </h1>
-          <p className="mt-6 max-w-3xl text-lg leading-8 text-soft-ink">
-            Use Smart Match to get recommended photographers based on your shoot type, budget,
-            location, date, time, and style — or browse creators manually.
-          </p>
+      <section className="w-full">
+        <div className="relative w-full border-y border-[color:var(--color-stroke)] bg-black shadow-[0_40px_90px_rgba(0,0,0,0.14)]">
+          <img
+            src="/home-hero-wedding.jpeg"
+            alt="Wedding couple hero"
+            className="h-[42rem] w-full object-cover object-center md:h-[46rem] xl:h-[48rem]"
+          />
+          <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(20,16,14,0.78)_0%,rgba(20,16,14,0.58)_34%,rgba(20,16,14,0.18)_60%,rgba(20,16,14,0.1)_100%)]" />
 
-          <div className="mt-8 flex flex-col gap-4 sm:flex-row">
-            <Link
-              to="/book"
-              className="rounded-full bg-olive px-6 py-3 text-center text-sm font-semibold text-white transition hover:bg-[#46523f]"
-            >
-              Start Smart Match
-            </Link>
-            <Link
-              to="/photographers"
-              className="rounded-full border border-[color:var(--color-stroke)] bg-white/70 px-6 py-3 text-center text-sm font-semibold text-ink transition hover:bg-white"
-            >
-              Browse Photographers
-            </Link>
+          <div className="absolute inset-0 z-10 flex flex-col justify-between overflow-visible p-6 sm:p-8 lg:p-10 xl:p-12">
+            <div className="max-w-xl pt-4 sm:pt-8">
+              <p className="text-xs font-semibold uppercase tracking-[0.38em] text-white/72">Creator marketplace</p>
+              <h1 className="mt-5 max-w-lg font-display text-5xl leading-[0.95] text-white sm:text-6xl xl:text-7xl">
+                Find the right photographer for your event.
+              </h1>
+              <p className="mt-6 max-w-md text-base leading-8 text-white/86 sm:text-lg">
+                Compare portfolios, prices, availability, and styles in one place.
+              </p>
+
+              <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+                <Link
+                  to="/book"
+                  className="rounded-full bg-[#111111] px-6 py-3 text-center text-sm font-semibold !text-white transition hover:bg-[#2a2a2a]"
+                >
+                  Start Smart Match
+                </Link>
+                <Link
+                  to="/photographers"
+                  className="rounded-full border border-white/30 bg-white px-6 py-3 text-center text-sm font-semibold !text-[#111111] transition hover:bg-[#f5f5f5]"
+                >
+                  Browse Photographers
+                </Link>
+              </div>
+            </div>
+
+            <div className="mt-8">
+              <div className="relative">
+                <div className="rounded-[2.25rem] border border-[color:var(--color-stroke)] bg-white/96 p-3 shadow-[0_18px_42px_rgba(0,0,0,0.12)] backdrop-blur">
+                  <div className="flex flex-col gap-2 lg:flex-row lg:items-center">
+                    <div className="relative min-w-0 flex-1">
+                      <HeroSegmentButton
+                        label="Date"
+                        value={formatHeroDateLabel(heroFilters.eventDate)}
+                        isActive={openHeroPanel === 'date'}
+                        onClick={() => toggleHeroPanel('date')}
+                      />
+
+                      {openHeroPanel === 'date' ? (
+                        <div className="absolute left-0 top-[calc(100%+1rem)] z-20 w-full max-w-[24rem] rounded-[2rem] border border-[color:var(--color-stroke)] bg-white p-6 shadow-[0_28px_60px_rgba(0,0,0,0.12)]">
+                          <div className="flex items-center justify-between">
+                            <button
+                              type="button"
+                              onClick={() => setCalendarMonth((current) => addCalendarMonths(current, -1))}
+                              className="flex h-11 w-11 items-center justify-center rounded-full border border-[color:var(--color-stroke)] text-xl text-[#111111] transition hover:bg-[#f5f5f5]"
+                            >
+                              ‹
+                            </button>
+                            <p className="text-2xl font-semibold text-[#111111]">{formatCalendarMonthLabel(calendarMonth)}</p>
+                            <button
+                              type="button"
+                              onClick={() => setCalendarMonth((current) => addCalendarMonths(current, 1))}
+                              className="flex h-11 w-11 items-center justify-center rounded-full border border-[color:var(--color-stroke)] text-xl text-[#111111] transition hover:bg-[#f5f5f5]"
+                            >
+                              ›
+                            </button>
+                          </div>
+
+                          <div className="mt-6 grid grid-cols-7 gap-y-4 text-center text-lg text-[#6b7280]">
+                            {calendarWeekdays.map((weekday) => (
+                              <span key={weekday}>{weekday}</span>
+                            ))}
+                          </div>
+
+                          <div className="mt-4 grid grid-cols-7 gap-y-3 text-center">
+                            {calendarDays.map((day) => {
+                              const isCurrentMonth = day.getMonth() === calendarMonth.getMonth()
+                              const isoValue = day.toISOString().slice(0, 10)
+                              const isSelected =
+                                selectedDateValue &&
+                                day.getFullYear() === selectedDateValue.getFullYear() &&
+                                day.getMonth() === selectedDateValue.getMonth() &&
+                                day.getDate() === selectedDateValue.getDate()
+
+                              return (
+                                <button
+                                  key={isoValue}
+                                  type="button"
+                                  onClick={() => handleHeroDateChange(isoValue)}
+                                  className={`mx-auto flex h-12 w-12 items-center justify-center rounded-full text-xl transition ${
+                                    isSelected
+                                      ? 'bg-[#f3f4f6] text-[#111111]'
+                                      : isCurrentMonth
+                                        ? 'text-[#111111] hover:bg-[#f5f5f5]'
+                                        : 'text-[#d1d5db]'
+                                  }`}
+                                >
+                                  {day.getDate()}
+                                </button>
+                              )
+                            })}
+                          </div>
+                        </div>
+                      ) : null}
+                    </div>
+
+                    <div className="relative min-w-0 flex-1">
+                      <HeroSegmentButton
+                        label="Category"
+                        value={heroFilters.category}
+                        isActive={openHeroPanel === 'category'}
+                        onClick={() => toggleHeroPanel('category')}
+                      />
+
+                      {openHeroPanel === 'category' ? (
+                        <HeroDropdownPanel
+                          items={heroCategories}
+                          activeValue={heroFilters.category}
+                          onSelect={(value) => {
+                            updateHeroFilter('category', value)
+                            setOpenHeroPanel(null)
+                          }}
+                          getIcon={(value) => categoryIcons[normalizeCategoryKey(value)] || '◌'}
+                          panelClassName="max-w-[26rem]"
+                        />
+                      ) : null}
+                    </div>
+
+                    <div className="relative min-w-0 flex-1">
+                      <HeroSegmentButton
+                        label="Type"
+                        value={heroFilters.serviceType}
+                        isActive={openHeroPanel === 'type'}
+                        onClick={() => toggleHeroPanel('type')}
+                      />
+
+                      {openHeroPanel === 'type' ? (
+                        <HeroDropdownPanel
+                          items={heroServiceTypes}
+                          activeValue={heroFilters.serviceType}
+                          onSelect={(value) => {
+                            updateHeroFilter('serviceType', value)
+                            setOpenHeroPanel(null)
+                          }}
+                          getIcon={(value) => serviceTypeIcons[value] || '◌'}
+                          panelClassName="max-w-[22rem]"
+                        />
+                      ) : null}
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={handleFindPhotographer}
+                      className="inline-flex h-[4.5rem] items-center justify-center rounded-full bg-[#111111] px-8 text-lg font-semibold !text-white transition hover:bg-[#2a2a2a] lg:min-w-[17rem]"
+                    >
+                      Find Photographer
+                    </button>
+                  </div>
+                </div>
+
+              </div>
+
+              <div className="mt-4 flex flex-col gap-3 text-white/92 sm:flex-row sm:flex-wrap sm:items-center sm:gap-6">
+                {trustBadges.map((badge) => (
+                  <div key={badge.label} className="flex items-center gap-3 text-sm font-medium">
+                    <span className="flex h-8 w-8 items-center justify-center rounded-full border border-white/35 bg-white/10 text-sm">
+                      {badge.icon}
+                    </span>
+                    <span>{badge.label}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
           </div>
         </div>
-
-        <div className="mt-10 overflow-hidden rounded-[2.6rem] border border-[color:var(--color-stroke)] bg-white/82 shadow-[0_20px_60px_rgba(73,56,37,0.08)]">
-          <img
-            src="/photomatch-hero.png"
-            alt="PhotoMatch marketplace hero preview"
-            className="h-full max-h-[42rem] w-full object-cover"
-          />
-        </div>
-
-        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {['Smart Match', 'Browse photographers', 'Post a job request', 'Compare creators'].map((item) => (
-            <div
-              key={item}
-              className="rounded-[1.6rem] border border-[color:var(--color-stroke)] bg-white/72 px-5 py-5 shadow-[0_16px_40px_rgba(73,56,37,0.06)]"
-            >
-              <p className="text-sm font-semibold uppercase tracking-[0.18em] text-olive">{item}</p>
-            </div>
-          ))}
-        </div>
       </section>
 
       <section className="mx-auto max-w-7xl px-6 py-14 lg:px-10">
         <SectionHeading
-          eyebrow="How PhotoMatch Works"
-          title="How PhotoMatch helps you find the right creator."
-          description="Answer a few guided questions and PhotoMatch will recommend the top 5 photographers best suited for your shoot, budget, location, and schedule."
+          eyebrow="Meet our creators"
+          title="Discover talented photographers"
+          description="Browse a curated set of creators and jump straight into their portfolio and availability."
+          align="center"
         />
 
-        <div className="mt-10 grid gap-6 md:grid-cols-2 xl:grid-cols-4">
-          {smartMatchSteps.map((step, index) => (
+        <div className="mt-10 grid gap-8 xl:grid-cols-3">
+          {featuredCreators.map((creator, index) => (
+            <article
+              key={creator.id}
+              className="overflow-hidden rounded-[2rem] border border-[color:var(--color-stroke)] bg-white shadow-[0_20px_60px_rgba(0,0,0,0.06)]"
+            >
+              <div className="relative h-[17rem] overflow-hidden">
+                <img
+                  src={creator.coverPhoto}
+                  alt={creator.name}
+                  className="h-full w-full object-cover transition duration-700 hover:scale-105"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/22 via-transparent to-transparent" />
+                <span className="absolute left-4 top-4 rounded-full bg-white/92 px-3 py-1 text-xs font-semibold text-[#111111] shadow-sm">
+                  {index % 2 === 0 ? 'Top Rated' : 'Featured'}
+                </span>
+              </div>
+
+              <div className="p-6">
+                <h3 className="font-display text-[2.2rem] leading-none text-[#111111]">{creator.name}</h3>
+                <p className="mt-3 text-base text-[#6b7280]">{creator.location}</p>
+                  <Link
+                    to={`/photographers/${creator.id}`}
+                    className="mt-6 inline-flex text-sm font-semibold !text-[#111111] transition hover:opacity-70"
+                  >
+                    View portfolio & availability
+                  </Link>
+              </div>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <section className="mx-auto max-w-7xl px-6 py-8 lg:px-10">
+        <SectionHeading
+          eyebrow="PhotoMatch features"
+          title="Why choose PhotoMatch?"
+          description="A complete workflow for discovering, comparing, and booking photographers."
+          align="center"
+        />
+
+        <div className="mt-8 grid gap-6 lg:grid-cols-3">
+          {featureSteps.map((step, index) => (
             <article
               key={step.title}
-              className="rounded-[2rem] border border-[color:var(--color-stroke)] bg-white/72 p-7 shadow-[0_20px_60px_rgba(73,56,37,0.08)]"
+              className="rounded-[2rem] border border-[color:var(--color-stroke)] bg-white px-7 py-8 shadow-[0_20px_60px_rgba(0,0,0,0.06)]"
             >
-              <div className="flex h-12 w-12 items-center justify-center rounded-full border border-[color:var(--color-stroke)] bg-sand text-sm font-semibold text-olive">
+              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#f3f4f6] text-sm font-semibold text-[#111111]">
                 0{index + 1}
               </div>
-              <h3 className="mt-6 font-display text-3xl leading-none text-ink">{step.title}</h3>
-              <p className="mt-4 text-sm leading-7 text-soft-ink">{step.description}</p>
+              <h3 className="mt-6 font-display text-3xl leading-none text-[#111111]">{step.title}</h3>
+              <p className="mt-4 text-sm leading-7 text-[#6b7280]">{step.description}</p>
             </article>
           ))}
         </div>
@@ -255,160 +524,152 @@ function HomePage() {
 
       <section className="mx-auto max-w-7xl px-6 py-14 lg:px-10">
         <SectionHeading
-          eyebrow="Choose Your Path"
-          title="Use PhotoMatch your way."
-          description="Move through the platform based on what you need right now, whether you are hiring a creator or joining the marketplace."
-        />
-
-        <div className="mt-10 grid gap-6 lg:grid-cols-2">
-          {chooseYourPathCards.map((card) => (
-            <article
-              key={card.title}
-              className="rounded-[2.2rem] border border-[color:var(--color-stroke)] bg-white/74 p-8 shadow-[0_20px_60px_rgba(73,56,37,0.08)]"
-            >
-              <h3 className="font-display text-4xl text-ink">{card.title}</h3>
-              <p className="mt-4 max-w-xl text-base leading-8 text-soft-ink">{card.description}</p>
-              {'to' in card ? (
-                <Link
-                  to={card.to}
-                  className="mt-8 inline-flex rounded-full bg-olive px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#46523f]"
-                >
-                  {card.buttonLabel}
-                </Link>
-              ) : (
-                <a
-                  href={card.href}
-                  className="mt-8 inline-flex rounded-full border border-[color:var(--color-stroke)] bg-white px-6 py-3 text-sm font-semibold text-ink transition hover:bg-sand"
-                >
-                  {card.buttonLabel}
-                </a>
-              )}
-            </article>
-          ))}
-        </div>
-      </section>
-
-      <section className="mx-auto max-w-7xl px-6 py-14 lg:px-10">
-        <SectionHeading
-          eyebrow="Browse photographers by shoot type"
-          title="Browse photographers by shoot type"
-          description="Explore marketplace categories so you can quickly compare relevant creators before sending a message or starting Smart Match."
+          eyebrow="Browse by shoot type"
+          title="Explore popular categories"
+          description="Start with the kind of shoot you have in mind."
+          align="center"
         />
 
         <div className="mt-10 grid gap-6 md:grid-cols-2 xl:grid-cols-3">
-          {marketplaceCategories.map((category) => (
-            <PortfolioCard key={category.name} category={category} />
-          ))}
-        </div>
-      </section>
-
-      <section className="mx-auto max-w-7xl px-6 py-14 lg:px-10">
-        <SectionHeading
-          eyebrow="Why use PhotoMatch?"
-          title="Why use PhotoMatch?"
-          description="PhotoMatch is built to help clients search smarter, compare faster, and discover creators in a more structured way."
-        />
-
-        <div className="mt-10 grid gap-6 lg:grid-cols-3">
-          {platformBenefits.map((benefit) => (
+          {categoryCards.map((category) => (
             <article
-              key={benefit.title}
-              className="rounded-[2rem] border border-[color:var(--color-stroke)] bg-white/70 p-8 shadow-[0_20px_60px_rgba(73,56,37,0.08)]"
+              key={category.name}
+              className="group relative overflow-hidden rounded-[2rem] border border-[color:var(--color-stroke)] shadow-[0_20px_60px_rgba(0,0,0,0.06)]"
             >
-              <h3 className="font-display text-3xl text-ink">{benefit.title}</h3>
-              <p className="mt-4 text-sm leading-7 text-soft-ink">{benefit.description}</p>
+              <div className="relative h-72 overflow-hidden">
+                <img
+                  src={category.image}
+                  alt={category.name}
+                  className="h-full w-full object-cover transition duration-700 group-hover:scale-105"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-[rgba(20,16,14,0.68)] via-[rgba(20,16,14,0.1)] to-transparent" />
+                <div className="absolute inset-x-0 bottom-0 p-6 text-white">
+                  <h3 className="font-display text-4xl">{category.name}</h3>
+                  <p className="mt-2 max-w-xs text-sm leading-6 text-white/82">{category.description}</p>
+                </div>
+              </div>
             </article>
           ))}
         </div>
       </section>
 
-      <section className="mx-auto max-w-7xl px-6 py-14 lg:px-10">
-        <SectionHeading
-          eyebrow="Budget Filters"
-          title="Find creators that fit your budget"
-          description="Start with a budget range and then compare creators whose pricing fits the type of shoot you are planning."
-        />
+      <section className="w-full pt-10 pb-0">
+        <div className="relative w-full overflow-hidden border-y border-[color:var(--color-stroke)] shadow-[0_30px_80px_rgba(0,0,0,0.12)]">
+          <img
+            src="/home-cta-background.jpeg"
+            alt="Lifestyle portrait call to action"
+            className="h-[30rem] w-full object-cover object-center sm:h-[34rem]"
+          />
+          <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(24,20,18,0.74)_0%,rgba(24,20,18,0.56)_30%,rgba(24,20,18,0.24)_58%,rgba(24,20,18,0.18)_100%)]" />
 
-        <div className="mt-10 grid gap-6 lg:grid-cols-4">
-          {budgetFilters.map((budget) => (
-            <article
-              key={budget.title}
-              className="rounded-[2rem] border border-[color:var(--color-stroke)] bg-white/72 p-7 shadow-[0_20px_60px_rgba(73,56,37,0.08)]"
-            >
-              <p className="text-sm font-semibold uppercase tracking-[0.3em] text-gold">Budget range</p>
-              <h3 className="mt-4 font-display text-4xl leading-none text-ink">{budget.title}</h3>
-              <p className="mt-4 text-sm leading-7 text-soft-ink">{budget.description}</p>
-            </article>
-          ))}
-        </div>
-      </section>
+          <div className="absolute inset-0 flex items-center px-6 py-12 sm:px-10 lg:px-16 xl:px-20">
+            <div className="max-w-3xl text-white">
+              <p className="text-sm font-semibold uppercase tracking-[0.35em] text-white/78">Ready to start?</p>
+              <h2 className="mt-5 font-display text-5xl leading-none sm:text-6xl">
+                Ready to find your photographer?
+              </h2>
+              <p className="mt-5 max-w-2xl text-base leading-8 text-white/86 sm:text-lg">
+                Start with Smart Match or browse creators manually.
+              </p>
 
-      <section className="mx-auto max-w-7xl px-6 py-14 lg:px-10">
-        <SectionHeading
-          eyebrow="Testimonials"
-          title="Built to make photographer discovery easier and faster."
-          description="These reflections are written from the point of view of clients using the platform to browse, compare, and match with creators."
-        />
-
-        <div className="mt-10 grid gap-6 lg:grid-cols-3">
-          {testimonials.map((testimonial) => (
-            <article
-              key={testimonial.name}
-              className="rounded-[2rem] border border-[color:var(--color-stroke)] bg-white/70 p-8 shadow-[0_20px_60px_rgba(73,56,37,0.08)]"
-            >
-              <p className="text-base leading-8 text-soft-ink">“{testimonial.quote}”</p>
-              <p className="mt-6 font-semibold text-ink">{testimonial.name}</p>
-            </article>
-          ))}
-        </div>
-      </section>
-
-      <section className="mx-auto max-w-7xl px-6 py-14 lg:px-10">
-        <SectionHeading
-          eyebrow="FAQ"
-          title="Questions clients often ask before they start matching or browsing."
-          description="Get clear on how PhotoMatch works before you begin comparing creators or posting a request."
-        />
-
-        <div className="mt-10 space-y-4">
-          {faqs.map((faq) => (
-            <FaqItem key={faq.question} item={faq} />
-          ))}
-        </div>
-      </section>
-
-      <section className="mx-auto max-w-7xl px-6 py-18 lg:px-10">
-        <div className="rounded-[2.5rem] border border-[color:var(--color-stroke)] bg-ink px-8 py-12 text-white shadow-[0_25px_80px_rgba(43,36,31,0.24)] sm:px-12">
-          <p className="text-sm font-semibold uppercase tracking-[0.35em] text-[#dcc8af]">Ready to start?</p>
-          <h2 className="mt-5 max-w-3xl font-display text-5xl leading-none sm:text-6xl">
-            Ready to find your photographer?
-          </h2>
-          <p className="mt-5 max-w-2xl text-base leading-8 text-[#f1e7da] sm:text-lg">
-            Start with Smart Match, browse creators, or post a request for photographers to respond.
-          </p>
-
-          <div className="mt-8 flex flex-col gap-4 sm:flex-row">
-            <Link
-              to="/book"
-              className="rounded-full bg-white px-6 py-3 text-center text-sm font-semibold text-ink transition hover:bg-[#f6efe4]"
-            >
-              Start Smart Match
-            </Link>
-            <Link
-              to="/photographers"
-              className="rounded-full border border-white/15 px-6 py-3 text-center text-sm font-semibold text-white transition hover:bg-white/10"
-            >
-              Browse Photographers
-            </Link>
-            <Link
-              to="/photography-jobs"
-              className="rounded-full border border-white/15 px-6 py-3 text-center text-sm font-semibold text-white transition hover:bg-white/10"
-            >
-              Post a Job Request
-            </Link>
+              <div className="mt-8 flex flex-col gap-4 sm:flex-row">
+                <Link
+                  to="/book"
+                  className="rounded-full bg-white px-6 py-3 text-center text-sm font-semibold !text-[#111111] transition hover:bg-[#f5f5f5]"
+                >
+                  Start Smart Match
+                </Link>
+                <Link
+                  to="/photographers"
+                  className="rounded-full bg-white px-6 py-3 text-center text-sm font-semibold !text-[#111111] transition hover:bg-[#f5f5f5]"
+                >
+                  Browse Photographers
+                </Link>
+              </div>
+            </div>
           </div>
         </div>
       </section>
+
+      <section className="mx-auto max-w-[88rem] px-6 py-16 text-center lg:px-10">
+        <div className="mx-auto max-w-4xl">
+          <p className="text-sm font-semibold uppercase tracking-[0.35em] text-[#6b7280]">For photographers</p>
+          <h2 className="mt-5 font-display text-4xl leading-none text-[#111111] sm:text-5xl">
+            Are you a photographer?
+          </h2>
+          <p className="mt-5 text-base leading-8 text-[#4b5563] sm:text-lg">
+            Grow your bookings, showcase your portfolio, and receive client requests that match your style.
+          </p>
+        </div>
+
+        <div className="mt-8 flex justify-center">
+          <Link
+            to="/for-photographers"
+            className="inline-flex min-w-[15rem] items-center justify-center rounded-full bg-[#111111] px-7 py-4 text-center text-sm font-semibold !text-white transition hover:bg-[#2a2a2a]"
+          >
+            Join as Photographer
+          </Link>
+        </div>
+      </section>
+    </div>
+  )
+}
+
+const categoryIcons = {
+  wedding: '♡',
+  portrait: '✦',
+  birthday: '✦',
+  graduation: '✺',
+  sports: '◈',
+  events: '⌘',
+}
+
+const serviceTypeIcons = {
+  Photography: '◉',
+  Videography: '▣',
+  'Photo & Video': '◎',
+}
+
+function HeroSegmentButton({ label, value, isActive, onClick }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`flex h-[4.5rem] w-full items-center justify-between rounded-full border border-transparent px-6 text-left transition ${
+        isActive ? 'border-[color:var(--color-border-strong)] bg-[#f8f8f8]' : 'bg-transparent hover:bg-[#f8f8f8]'
+      }`}
+    >
+      <div>
+        <p className="text-sm font-medium text-[#6b7280]">{label}</p>
+        <p className="mt-1 text-[1.05rem] font-semibold text-[#111111]">{value}</p>
+      </div>
+      <span className="text-sm text-[#6b7280]">▾</span>
+    </button>
+  )
+}
+
+function HeroDropdownPanel({ items, activeValue, onSelect, getIcon, panelClassName = '' }) {
+  return (
+    <div
+      className={`absolute left-0 top-[calc(100%+1rem)] z-20 w-full rounded-[2rem] border border-[color:var(--color-stroke)] bg-white p-4 shadow-[0_28px_60px_rgba(0,0,0,0.12)] ${panelClassName}`}
+    >
+      <div className="space-y-2">
+        {items.map((item) => (
+          <button
+            key={item}
+            type="button"
+            onClick={() => onSelect(item)}
+            className={`flex w-full items-center gap-4 rounded-[1.35rem] px-4 py-3.5 text-left text-[1.05rem] transition ${
+              item === activeValue ? 'bg-[#f8f8f8] text-[#111111]' : 'text-[#111111] hover:bg-[#f8f8f8]'
+            }`}
+          >
+            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#f9fafb] text-[#111111]">
+              {getIcon(item)}
+            </span>
+            <span>{item}</span>
+          </button>
+        ))}
+      </div>
     </div>
   )
 }

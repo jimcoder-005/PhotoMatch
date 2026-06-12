@@ -459,7 +459,7 @@ function PhotographerProfileSettingsPage() {
                   )
                 })}
               </div>
-              <div className="mt-5 rounded-[1.6rem] border border-[color:var(--color-stroke)] bg-[#fffdf9] p-4">
+              <div className="mt-5 rounded-[1.6rem] border border-[color:var(--color-stroke)] bg-[var(--color-surface)] p-4">
                 <p className="text-sm font-semibold text-ink">Add your own specialty tag</p>
                 <p className="mt-2 text-xs leading-6 text-soft-ink">Use this when your niche is not in the preset list above.</p>
                 <div className="mt-4 flex flex-col gap-3 sm:flex-row">
@@ -904,7 +904,7 @@ function WebsiteIcon() {
 
 function UploadField({ label, helper, image, onSelect, circular = false }) {
   return (
-    <div className="rounded-[2rem] border border-[color:var(--color-stroke)] bg-[#fffdf9] p-5">
+    <div className="rounded-[2rem] border border-[color:var(--color-stroke)] bg-[var(--color-surface)] p-5">
       <p className="text-sm font-semibold text-soft-ink">{label}</p>
       <div className={`mt-4 overflow-hidden ${circular ? 'mx-auto h-32 w-32 rounded-full' : 'h-40 rounded-[1.6rem]'}`}>
         <img src={image} alt={label} className="h-full w-full object-cover" />
@@ -976,19 +976,19 @@ function getScaledImageSize(originalWidth, originalHeight, maxWidth, maxHeight) 
 }
 
 function inputClassName(hasError = false) {
-  return `w-full rounded-full border bg-[#fffdf9] px-5 py-3 text-sm text-ink outline-none transition ${
+  return `w-full rounded-full border bg-white px-5 py-3 text-sm text-ink outline-none transition ${
     hasError ? 'border-[#c05656]' : 'border-[color:var(--color-stroke)] focus:border-[#6366f1]'
   }`
 }
 
 function selectClassName(hasError = false) {
-  return `w-full rounded-full border bg-[#fffdf9] px-5 py-3 text-sm text-ink outline-none transition ${
+  return `w-full rounded-full border bg-white px-5 py-3 text-sm text-ink outline-none transition ${
     hasError ? 'border-[#c05656]' : 'border-[color:var(--color-stroke)] focus:border-[#6366f1]'
   }`
 }
 
 function textareaClassName(hasError = false) {
-  return `w-full rounded-[1.8rem] border bg-[#fffdf9] px-5 py-4 text-sm leading-7 text-ink outline-none transition ${
+  return `w-full rounded-[1.8rem] border bg-white px-5 py-4 text-sm leading-7 text-ink outline-none transition ${
     hasError ? 'border-[#c05656]' : 'border-[color:var(--color-stroke)] focus:border-[#6366f1]'
   }`
 }

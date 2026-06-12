@@ -60,8 +60,8 @@ function LoginPage() {
 
   return (
     <div className="mx-auto max-w-3xl px-6 py-16 lg:px-10">
-      <div className="rounded-[2.4rem] border border-[color:var(--color-stroke)] bg-white/78 p-8 shadow-[0_20px_60px_rgba(73,56,37,0.08)] sm:p-10">
-        <p className="text-sm font-semibold uppercase tracking-[0.32em] text-gold">Welcome back</p>
+      <div className="rounded-[2.4rem] border border-[color:var(--color-stroke)] bg-white p-8 shadow-[0_20px_60px_rgba(0,0,0,0.06)] sm:p-10">
+        <p className="text-sm font-semibold uppercase tracking-[0.32em] text-soft-ink">Welcome back</p>
         <h1 className="mt-5 font-display text-6xl leading-none text-ink">
           {selectedRole === 'photographer' ? 'Log in as a photographer' : selectedRole === 'client' ? 'Log in as a client' : 'Choose your login type'}
         </h1>
@@ -70,8 +70,8 @@ function LoginPage() {
         </p>
 
         <form onSubmit={handleSubmit} className="mt-8 space-y-5">
-          <label className="block rounded-[1.8rem] border border-[color:var(--color-stroke)] bg-[#fffdf9] px-5 py-4">
-            <span className="text-xs font-semibold uppercase tracking-[0.2em] text-gold">Login type</span>
+          <label className="block rounded-[1.8rem] border border-[color:var(--color-stroke)] bg-[var(--color-surface)] px-5 py-4">
+            <span className="text-xs font-semibold uppercase tracking-[0.2em] text-soft-ink">Login type</span>
             <select
               value={selectedRole}
               onChange={(event) => {
@@ -110,14 +110,14 @@ function LoginPage() {
           </FormField>
 
           {error ? (
-            <p className="rounded-2xl border border-[#d7b2a2] bg-[#fff0eb] px-4 py-3 text-sm text-[#8a4d36]">
+            <p className="rounded-2xl border border-[#efc3c3] bg-[#fff5f5] px-4 py-3 text-sm text-[#9f3a38]">
               {error}
             </p>
           ) : null}
 
           <button
             type="submit"
-            className="w-full rounded-full bg-olive px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#46523f]"
+            className="w-full rounded-full bg-olive px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#2a2a2a]"
           >
             {selectedRole === 'photographer' ? 'Log In as Photographer' : 'Log In as Client'}
           </button>
@@ -174,6 +174,6 @@ function getDestinationForUser(user, redirectTo) {
 }
 
 const inputClassName =
-  'w-full rounded-full border border-[color:var(--color-stroke)] bg-[#fffdf9] px-4 py-3 text-sm text-ink outline-none transition focus:border-gold'
+  'w-full rounded-full border border-[color:var(--color-border-strong)] bg-white px-4 py-3 text-sm text-ink outline-none transition focus:border-black'
 
 export default LoginPage

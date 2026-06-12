@@ -62,8 +62,8 @@ function SignupPage() {
 
   return (
     <div className="mx-auto max-w-3xl px-6 py-16 lg:px-10">
-      <div className="rounded-[2.4rem] border border-[color:var(--color-stroke)] bg-white/78 p-8 shadow-[0_20px_60px_rgba(73,56,37,0.08)] sm:p-10">
-        <p className="text-sm font-semibold uppercase tracking-[0.32em] text-gold">Join PhotoMatch</p>
+      <div className="rounded-[2.4rem] border border-[color:var(--color-stroke)] bg-white p-8 shadow-[0_20px_60px_rgba(0,0,0,0.06)] sm:p-10">
+        <p className="text-sm font-semibold uppercase tracking-[0.32em] text-soft-ink">Join PhotoMatch</p>
         <h1 className="mt-5 font-display text-6xl leading-none text-ink">
           {selectedRole === 'photographer' ? 'Create photographer account' : selectedRole === 'client' ? 'Create client account' : 'Choose your account type'}
         </h1>
@@ -82,15 +82,15 @@ function SignupPage() {
                   onClick={() => handleSelectRole(option.value)}
                   className={`rounded-[2rem] border p-6 text-left transition ${
                     selectedRole === option.value
-                      ? 'border-[#54624d] bg-[#54624d] text-white shadow-[0_20px_40px_rgba(84,98,77,0.24)]'
-                      : 'border-[color:var(--color-stroke)] bg-white hover:bg-sand'
+                      ? 'border-[#111111] bg-[#111111] text-white shadow-[0_20px_40px_rgba(0,0,0,0.12)]'
+                      : 'border-[color:var(--color-stroke)] bg-white hover:bg-[#f5f5f5]'
                   }`}
                 >
-                  <p className={`text-xs font-semibold uppercase tracking-[0.2em] ${selectedRole === option.value ? 'text-[#efe2cf]' : 'text-gold'}`}>
+                  <p className={`text-xs font-semibold uppercase tracking-[0.2em] ${selectedRole === option.value ? 'text-white/70' : 'text-soft-ink'}`}>
                     Role
                   </p>
                   <h2 className="mt-3 font-display text-4xl leading-none">{option.title}</h2>
-                  <p className={`mt-4 text-sm leading-7 ${selectedRole === option.value ? 'text-[#f7f1e8]' : 'text-soft-ink'}`}>
+                  <p className={`mt-4 text-sm leading-7 ${selectedRole === option.value ? 'text-white/80' : 'text-soft-ink'}`}>
                     {option.description}
                   </p>
                 </button>
@@ -98,8 +98,8 @@ function SignupPage() {
             </div>
           </div>
         ) : (
-          <div className="mt-8 rounded-[1.8rem] border border-[color:var(--color-stroke)] bg-[#fffdf9] px-5 py-4">
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-gold">Account type</p>
+          <div className="mt-8 rounded-[1.8rem] border border-[color:var(--color-stroke)] bg-[var(--color-surface)] px-5 py-4">
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-soft-ink">Account type</p>
             <p className="mt-2 text-base font-semibold text-ink">
               {selectedRole === 'photographer' ? 'Photographer account' : 'Client account'}
             </p>
@@ -150,14 +150,14 @@ function SignupPage() {
           </div>
 
           {error ? (
-            <p className="rounded-2xl border border-[#d7b2a2] bg-[#fff0eb] px-4 py-3 text-sm text-[#8a4d36]">
+            <p className="rounded-2xl border border-[#efc3c3] bg-[#fff5f5] px-4 py-3 text-sm text-[#9f3a38]">
               {error}
             </p>
           ) : null}
 
           <button
             type="submit"
-            className="w-full rounded-full bg-olive px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#46523f]"
+            className="w-full rounded-full bg-olive px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#2a2a2a]"
           >
             {selectedRole === 'client' ? 'Create Client Account' : 'Create Photographer Account'}
           </button>
@@ -213,6 +213,6 @@ function getDestinationForUser(user, redirectTo) {
 }
 
 const inputClassName =
-  'w-full rounded-full border border-[color:var(--color-stroke)] bg-[#fffdf9] px-4 py-3 text-sm text-ink outline-none transition focus:border-gold'
+  'w-full rounded-full border border-[color:var(--color-border-strong)] bg-white px-4 py-3 text-sm text-ink outline-none transition focus:border-black'
 
 export default SignupPage

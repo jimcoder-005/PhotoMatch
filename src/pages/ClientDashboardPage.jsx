@@ -147,14 +147,14 @@ function ClientDashboardPage() {
       <div className="mx-auto max-w-7xl px-6 py-16 lg:px-10">
         <div className="flex flex-col gap-8 lg:flex-row lg:items-start lg:justify-between">
           <div>
-            <p className="text-sm font-semibold uppercase tracking-[0.3em] text-gold">
+            <p className="text-sm font-semibold uppercase tracking-[0.3em] text-soft-ink">
               Client dashboard
             </p>
             <h1 className="mt-5 font-display text-6xl leading-none text-ink sm:text-7xl">
               My Dashboard
             </h1>
             <p className="mt-4 text-2xl font-semibold text-ink">{currentUser?.name}</p>
-            <p className="mt-1 text-sm uppercase tracking-[0.18em] text-gold">
+            <p className="mt-1 text-sm uppercase tracking-[0.18em] text-soft-ink">
               Client account
             </p>
             <p className="mt-5 max-w-3xl text-lg leading-8 text-soft-ink">
@@ -321,7 +321,7 @@ function ClientDashboardPage() {
                         </div>
 
                         <div className="lg:text-right">
-                          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-gold">Status</p>
+                          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-soft-ink">Status</p>
                           <span className="mt-2 inline-flex rounded-full bg-olive px-4 py-2 text-xs font-semibold uppercase tracking-[0.18em] text-white">
                             {stage}
                           </span>
@@ -472,7 +472,7 @@ function normalizeConversationStage(stage) {
 
 function EmptyState({ text }) {
   return (
-    <p className="rounded-[1.5rem] bg-sand/60 px-4 py-4 text-sm leading-7 text-soft-ink">
+    <p className="rounded-[1.5rem] bg-[var(--color-surface)] px-4 py-4 text-sm leading-7 text-soft-ink">
       {text}
     </p>
   )
@@ -513,6 +513,6 @@ function AccessMessage({
 }
 
 const inputClassName =
-  'w-full rounded-full border border-[color:var(--color-stroke)] bg-[#fffdf9] px-4 py-3 text-sm text-ink outline-none transition focus:border-gold'
+  'w-full rounded-full border border-[color:var(--color-border-strong)] bg-white px-4 py-3 text-sm text-ink outline-none transition focus:border-black'
 
 export default ClientDashboardPage

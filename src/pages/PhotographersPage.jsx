@@ -359,7 +359,7 @@ function PhotographerBrowseCard({ creator, isSaved, onMessage, onSave }) {
       <img
         src={creator.coverPhoto || creator.profilePhoto}
         alt={creator.name}
-        className="h-52 w-full bg-sand object-cover object-center"
+        className="h-52 w-full bg-[var(--color-surface)] object-cover object-center"
       />
 
       <div className="px-6 pb-6 sm:px-7 sm:pb-7">
@@ -369,7 +369,7 @@ function PhotographerBrowseCard({ creator, isSaved, onMessage, onSave }) {
             alt={creator.name}
             className="-mt-16 h-32 w-32 rounded-full border-4 border-white object-cover shadow-[0_14px_30px_rgba(43,39,35,0.12)]"
           />
-          <div className="mt-5 rounded-[1.4rem] bg-sand px-4 py-3">
+          <div className="mt-5 rounded-[1.4rem] bg-[var(--color-surface)] px-4 py-3">
             <div className="flex items-center gap-1 text-[#f47d7d]">
               <StarRating rating={creator.rating} />
             </div>
@@ -574,9 +574,9 @@ function WebsiteIcon() {
 }
 
 const selectClassName =
-  'w-full rounded-full border border-[color:var(--color-stroke)] bg-[#fffdf9] px-4 py-3 text-sm text-ink outline-none transition focus:border-gold'
+  'w-full rounded-full border border-[color:var(--color-border-strong)] bg-white px-4 py-3 text-sm text-ink outline-none transition focus:border-black'
 
 const inputClassName =
-  'w-full rounded-full border border-[color:var(--color-stroke)] bg-[#fffdf9] px-4 py-3 text-sm text-ink outline-none transition focus:border-gold'
+  'w-full rounded-full border border-[color:var(--color-border-strong)] bg-white px-4 py-3 text-sm text-ink outline-none transition focus:border-black'
 
 export default PhotographersPage

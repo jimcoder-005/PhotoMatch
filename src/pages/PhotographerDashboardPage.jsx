@@ -90,10 +90,10 @@ function PhotographerDashboardPage() {
       <div className="mx-auto max-w-7xl px-6 py-16 lg:px-10">
         <div className="flex flex-col gap-8 lg:flex-row lg:items-start lg:justify-between">
           <div>
-            <p className="text-sm font-semibold uppercase tracking-[0.3em] text-gold">Photographer dashboard</p>
+            <p className="text-sm font-semibold uppercase tracking-[0.3em] text-soft-ink">Photographer dashboard</p>
             <h1 className="mt-5 font-display text-6xl leading-none text-ink sm:text-7xl">My Dashboard</h1>
             <p className="mt-4 text-2xl font-semibold text-ink">{currentUser?.name}</p>
-            <p className="mt-1 text-sm uppercase tracking-[0.18em] text-gold">Photographer account</p>
+            <p className="mt-1 text-sm uppercase tracking-[0.18em] text-soft-ink">Photographer account</p>
             <p className="mt-5 max-w-3xl text-lg leading-8 text-soft-ink">
               Manage how you show up on PhotoMatch, review incoming messages, and keep your creator account details up to date.
             </p>
@@ -126,7 +126,7 @@ function PhotographerDashboardPage() {
           <section className="rounded-[2.2rem] border border-[color:var(--color-stroke)] bg-white/82 p-7 shadow-[0_20px_60px_rgba(73,56,37,0.08)] lg:col-span-2 xl:col-span-4">
             <div className="flex flex-col gap-6 xl:flex-row xl:items-end xl:justify-between">
               <div>
-                <p className="text-sm font-semibold uppercase tracking-[0.28em] text-gold">Overview</p>
+                <p className="text-sm font-semibold uppercase tracking-[0.28em] text-soft-ink">Overview</p>
                 <h2 className="mt-4 font-display text-4xl leading-none text-ink">Daily snapshot</h2>
                 <p className="mt-3 max-w-2xl text-sm leading-7 text-soft-ink">
                   Keep the most important tools and booking numbers in one clean row.
@@ -166,7 +166,7 @@ function PhotographerDashboardPage() {
           <section className="rounded-[2.2rem] border border-[color:var(--color-stroke)] bg-white/82 p-7 shadow-[0_20px_60px_rgba(73,56,37,0.08)]">
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div>
-                <p className="text-sm font-semibold uppercase tracking-[0.28em] text-gold">Account</p>
+                <p className="text-sm font-semibold uppercase tracking-[0.28em] text-soft-ink">Account</p>
                 <h2 className="mt-4 font-display text-4xl leading-none text-ink">Account Details</h2>
                 <p className="mt-3 text-sm leading-7 text-soft-ink">Update the profile details tied to your photographer account.</p>
               </div>
@@ -224,7 +224,7 @@ function PhotographerDashboardPage() {
                 ))}
               </div>
             ) : (
-              <p className="rounded-[1.5rem] bg-sand/60 px-5 py-4 text-sm leading-7 text-soft-ink">No upcoming bookings yet.</p>
+              <p className="rounded-[1.5rem] bg-[var(--color-surface)] px-5 py-4 text-sm leading-7 text-soft-ink">No upcoming bookings yet.</p>
             )}
           </Card>
 
@@ -236,7 +236,7 @@ function PhotographerDashboardPage() {
                 ))}
               </div>
             ) : (
-              <p className="rounded-[1.5rem] bg-sand/60 px-5 py-4 text-sm leading-7 text-soft-ink">No completed bookings yet.</p>
+              <p className="rounded-[1.5rem] bg-[var(--color-surface)] px-5 py-4 text-sm leading-7 text-soft-ink">No completed bookings yet.</p>
             )}
           </Card>
           </div>
@@ -266,8 +266,8 @@ function Card({ title, description, children }) {
 
 function SummaryPill({ label, value }) {
   return (
-    <div className="rounded-[1.5rem] border border-[color:var(--color-stroke)] bg-[#fffdf9] px-5 py-4 text-center">
-      <p className="text-xs font-semibold uppercase tracking-[0.2em] text-gold">{label}</p>
+    <div className="rounded-[1.5rem] border border-[color:var(--color-stroke)] bg-white px-5 py-4 text-center">
+      <p className="text-xs font-semibold uppercase tracking-[0.2em] text-soft-ink">{label}</p>
       <p className="mt-2 font-display text-4xl leading-none text-ink">{value}</p>
     </div>
   )
@@ -275,7 +275,7 @@ function SummaryPill({ label, value }) {
 
 function ActionRow({ title, description, actionLabel, actionTo }) {
   return (
-    <div className="flex flex-col gap-4 rounded-[1.7rem] border border-[color:var(--color-stroke)] bg-[#fffdf9] px-5 py-5 md:flex-row md:items-center md:justify-between">
+    <div className="flex flex-col gap-4 rounded-[1.7rem] border border-[color:var(--color-stroke)] bg-white px-5 py-5 md:flex-row md:items-center md:justify-between">
       <div>
         <p className="text-lg font-semibold text-ink">{title}</p>
         <p className="mt-2 max-w-xl text-sm leading-7 text-soft-ink">{description}</p>
@@ -320,7 +320,7 @@ function BookingDashboardCard({ booking }) {
 }
 
 const inputClassName =
-  'w-full rounded-full border border-[color:var(--color-stroke)] bg-[#fffdf9] px-4 py-3 text-sm text-ink outline-none transition focus:border-gold'
+  'w-full rounded-full border border-[color:var(--color-border-strong)] bg-white px-4 py-3 text-sm text-ink outline-none transition focus:border-black'
 
 export default PhotographerDashboardPage
 

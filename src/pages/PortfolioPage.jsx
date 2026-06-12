@@ -3,243 +3,32 @@ import { useLocation } from 'react-router-dom'
 import EventShowcaseRow from '../components/EventShowcaseRow'
 import SectionHeading from '../components/SectionHeading'
 import { useAuth } from '../context/AuthContext'
-import { getMarketplacePhotographers } from '../lib/photographerDirectory'
 import usePageTitle from '../hooks/usePageTitle'
 import {
-  deletePortfolioImages,
-  loadPortfolioImages,
-  repairPortfolioImages,
-  savePortfolioImage,
-} from '../lib/portfolioImageStore'
+  deletePortfolioImagesByEventType,
+  fetchEventGalleryImages,
+  fetchPortfolioImagesByPhotographer,
+  uploadPortfolioImage,
+} from '../lib/portfolioImages'
 
 function PortfolioPage() {
   const location = useLocation()
+  const { currentUser } = useAuth()
   const isPublicEventPage = location.pathname === '/event' || location.pathname === '/portfolio'
+  const canManagePortfolio = currentUser?.role === 'photographer'
   const fileInputRef = useRef(null)
-  const { currentUser, users, publicPhotographerProfiles, updatePortfolioCollections } = useAuth()
+
   usePageTitle(currentUser?.role === 'photographer' ? 'Portfolio | PhotoMatch' : 'Event | PhotoMatch')
+
   const [collectionTitle, setCollectionTitle] = useState('')
   const [collectionDescription, setCollectionDescription] = useState('')
   const [pendingImages, setPendingImages] = useState([])
   const [uploadMessage, setUploadMessage] = useState('')
-  const [draggedCollectionId, setDraggedCollectionId] = useState('')
   const [uploaderResetKey, setUploaderResetKey] = useState(0)
-  const [storedPortfolioImages, setStoredPortfolioImages] = useState({})
   const [selectedCategory, setSelectedCategory] = useState('All')
-  const creators = useMemo(
-    () => getMarketplacePhotographers(users, publicPhotographerProfiles),
-    [publicPhotographerProfiles, users],
-  )
+  const [portfolioRows, setPortfolioRows] = useState([])
+  const [isLoadingRows, setIsLoadingRows] = useState(true)
 
-  const canManagePortfolio = currentUser?.role === 'photographer'
-  const currentPhotographerCollections = currentUser?.portfolioCollections || []
-
-  useEffect(() => {
-    const assetIds = [
-      ...users.flatMap((user) =>
-      (user.portfolioCollections || []).flatMap((collection) =>
-        (collection.photos || [])
-          .map((photo) => photo.assetId)
-          .filter(Boolean),
-      ),
-      ),
-      ...publicPhotographerProfiles.flatMap((profile) =>
-        (profile?.photographerProfile?.portfolioCollections || []).flatMap((collection) =>
-          (collection.photos || [])
-            .map((photo) => photo.assetId)
-            .filter(Boolean),
-        ),
-      ),
-    ]
-
-    if (!assetIds.length) {
-      setStoredPortfolioImages({})
-      return
-    }
-
-    let isCancelled = false
-
-    loadPortfolioImages([...new Set(assetIds)])
-      .then((imagesMap) => {
-        if (!isCancelled) {
-          setStoredPortfolioImages(imagesMap)
-        }
-      })
-      .catch(() => {
-        if (!isCancelled) {
-          setStoredPortfolioImages({})
-        }
-      })
-
-    return () => {
-      isCancelled = true
-    }
-  }, [publicPhotographerProfiles, users])
-
-  useEffect(() => {
-    if (!canManagePortfolio || !currentUser?.id) {
-      return
-    }
-
-    const ownedAssetIds = (currentPhotographerCollections || []).flatMap((collection) =>
-      (collection.photos || []).map((photo) => photo.assetId).filter(Boolean),
-    )
-
-    if (!ownedAssetIds.length) {
-      return
-    }
-
-    let isCancelled = false
-
-    repairPortfolioImages(ownedAssetIds, currentUser.id)
-      .then((imagesMap) => {
-        if (!isCancelled && Object.keys(imagesMap || {}).length) {
-          setStoredPortfolioImages((current) => ({
-            ...current,
-            ...imagesMap,
-          }))
-        }
-      })
-      .catch(() => {
-        // Leave existing UI state intact if repair fails.
-      })
-
-    return () => {
-      isCancelled = true
-    }
-  }, [canManagePortfolio, currentPhotographerCollections, currentUser?.id])
-
-  const photographerRows = useMemo(() => {
-    const usersById = new Map(users.map((user) => [user.id, user]))
-
-    const userBackedRows = users
-      .filter((user) => user.role === 'photographer' && (user.portfolioCollections || []).length)
-      .flatMap((user) => {
-        const linkedCreator = creators.find(
-          (creator) =>
-            creator.id === user.linkedCreatorId ||
-            creator.userId === user.id ||
-            creator.name.toLowerCase() === user.name?.toLowerCase(),
-        )
-
-        return (user.portfolioCollections || []).map((collection) => ({
-          collectionId: collection.id,
-          ownerUserId: user.id,
-          isEditable: currentUser?.id === user.id,
-          name: collection.title,
-          description: collection.description || '',
-          photographerNames: [user.name].filter(Boolean),
-          photos: (collection.photos || [])
-            .map((photo, index) =>
-              buildUploadedPhotoCard({
-                photo,
-                index,
-                collectionTitle: collection.title,
-                photographerUser: user,
-                linkedCreator,
-                storedPortfolioImages,
-              }),
-            )
-            .filter(Boolean),
-        }))
-      })
-
-    const existingCollectionKeys = new Set(
-      userBackedRows.map((row) => `${row.ownerUserId || ''}:${row.collectionId || row.name}`),
-    )
-
-    const publicOnlyRows = publicPhotographerProfiles.flatMap((profile) => {
-      const ownerUserId = profile.userId || ''
-
-      if (usersById.has(ownerUserId)) {
-        return []
-      }
-
-      const photographerUser = {
-        id: ownerUserId,
-        name: profile.name,
-        profileImageUrl: profile.profileImageUrl || profile.photographerProfile?.profilePhoto || '',
-        photographerProfile: profile.photographerProfile || {},
-      }
-      const linkedCreator = creators.find(
-        (creator) =>
-          creator.userId === ownerUserId ||
-          creator.id === ownerUserId ||
-          creator.name.toLowerCase() === String(profile.name || '').toLowerCase(),
-      )
-
-      return (profile?.photographerProfile?.portfolioCollections || [])
-        .filter((collection) => !existingCollectionKeys.has(`${ownerUserId}:${collection.id || collection.title}`))
-        .map((collection) => ({
-          collectionId: collection.id,
-          ownerUserId,
-          isEditable: currentUser?.id === ownerUserId,
-          name: collection.title,
-          description: collection.description || '',
-          photographerNames: [profile.name].filter(Boolean),
-          photos: (collection.photos || [])
-            .map((photo, index) =>
-              buildUploadedPhotoCard({
-                photo,
-                index,
-                collectionTitle: collection.title,
-                photographerUser,
-                linkedCreator,
-                storedPortfolioImages,
-              }),
-            )
-            .filter(Boolean),
-        }))
-    })
-
-    return [...userBackedRows, ...publicOnlyRows]
-  }, [creators, currentUser?.id, publicPhotographerProfiles, storedPortfolioImages, users])
-
-  const allRows = useMemo(
-    () => (currentUser?.role === 'photographer'
-      ? photographerRows.filter((row) => row.isEditable)
-      : photographerRows),
-    [currentUser?.role, photographerRows],
-  )
-
-  const groupedRows = useMemo(() => {
-    if (canManagePortfolio) {
-      return allRows
-    }
-
-    const rowsByCategory = new Map()
-
-    allRows.forEach((row) => {
-      const normalizedName = String(row.name || '').trim()
-      const groupKey = normalizedName.toLowerCase()
-
-      if (!groupKey) {
-        return
-      }
-
-      const existingRow = rowsByCategory.get(groupKey)
-
-      if (!existingRow) {
-        rowsByCategory.set(groupKey, {
-          ...row,
-          photographerNames: [...new Set(row.photographerNames || [])],
-          photos: [...(row.photos || [])],
-        })
-        return
-      }
-
-      rowsByCategory.set(groupKey, {
-        ...existingRow,
-        description: existingRow.description || row.description || '',
-        photographerNames: [
-          ...new Set([...(existingRow.photographerNames || []), ...(row.photographerNames || [])]),
-        ],
-        photos: [...(existingRow.photos || []), ...(row.photos || [])],
-      })
-    })
-
-    return Array.from(rowsByCategory.values())
-  }, [allRows, canManagePortfolio])
   const publicCategoryOptions = useMemo(() => {
     if (canManagePortfolio) {
       return ['All']
@@ -247,7 +36,7 @@ function PortfolioPage() {
 
     const categories = []
 
-    groupedRows.forEach((row) => {
+    portfolioRows.forEach((row) => {
       const name = String(row.name || '').trim()
 
       if (!name) {
@@ -260,14 +49,91 @@ function PortfolioPage() {
     })
 
     return ['All', ...categories]
-  }, [groupedRows, canManagePortfolio])
+  }, [canManagePortfolio, portfolioRows])
+
   const visibleRows = useMemo(() => {
     if (canManagePortfolio || selectedCategory === 'All') {
-      return groupedRows
+      return portfolioRows
     }
 
-    return groupedRows.filter((row) => String(row.name || '').toLowerCase() === selectedCategory.toLowerCase())
-  }, [groupedRows, canManagePortfolio, selectedCategory])
+    return portfolioRows.filter((row) => String(row.name || '').toLowerCase() === selectedCategory.toLowerCase())
+  }, [canManagePortfolio, portfolioRows, selectedCategory])
+
+  useEffect(() => {
+    setSelectedCategory('All')
+  }, [canManagePortfolio])
+
+  useEffect(() => {
+    let isCancelled = false
+
+    async function loadRows() {
+      setIsLoadingRows(true)
+
+      try {
+        // Photographer Portfolio and public Event page now read from the same
+        // portfolio_images table so both surfaces stay in sync after refresh.
+        const nextRows = canManagePortfolio && currentUser?.id
+          ? groupPortfolioImagesByEventType(
+              await fetchPortfolioImagesByPhotographer(currentUser.id),
+              getPhotographerDisplayName(currentUser),
+            )
+          : await fetchEventGalleryImages()
+
+        if (!isCancelled) {
+          setPortfolioRows(nextRows)
+        }
+      } catch {
+        if (!isCancelled) {
+          setPortfolioRows([])
+        }
+      } finally {
+        if (!isCancelled) {
+          setIsLoadingRows(false)
+        }
+      }
+    }
+
+    void loadRows()
+
+    return () => {
+      isCancelled = true
+    }
+  }, [canManagePortfolio, currentUser?.id, currentUser?.name, currentUser?.photographerProfile?.name])
+
+  useEffect(() => {
+    return () => {
+      pendingImages.forEach((item) => {
+        if (item?.previewUrl) {
+          URL.revokeObjectURL(item.previewUrl)
+        }
+      })
+    }
+  }, [pendingImages])
+
+  function resetPendingUploads() {
+    pendingImages.forEach((item) => {
+      if (item?.previewUrl) {
+        URL.revokeObjectURL(item.previewUrl)
+      }
+    })
+
+    setPendingImages([])
+
+    if (fileInputRef.current) {
+      fileInputRef.current.value = ''
+    }
+  }
+
+  async function reloadPortfolioRows() {
+    const nextRows = canManagePortfolio && currentUser?.id
+      ? groupPortfolioImagesByEventType(
+          await fetchPortfolioImagesByPhotographer(currentUser.id),
+          getPhotographerDisplayName(currentUser),
+        )
+      : await fetchEventGalleryImages()
+
+    setPortfolioRows(nextRows)
+  }
 
   function handleSelectFiles(event) {
     const files = Array.from(event.target.files || [])
@@ -279,12 +145,13 @@ function PortfolioPage() {
     setUploadMessage('')
 
     Promise.all(files.map((file) => compressImageFile(file)))
-      .then((images) => {
-        const uploadedImages = images.filter(Boolean)
-        setPendingImages((current) => [...current, ...uploadedImages])
+      .then((preparedFiles) => {
+        const nextPendingImages = preparedFiles.filter(Boolean)
+
+        setPendingImages((current) => [...current, ...nextPendingImages])
         setUploadMessage(
-          uploadedImages.length
-            ? `${uploadedImages.length} ${uploadedImages.length === 1 ? 'photo is' : 'photos are'} ready for this category.`
+          nextPendingImages.length
+            ? `${nextPendingImages.length} ${nextPendingImages.length === 1 ? 'photo is' : 'photos are'} ready for this category.`
             : '',
         )
       })
@@ -296,42 +163,52 @@ function PortfolioPage() {
       })
   }
 
-  function removePendingImage(imageUrl) {
-    setPendingImages((current) => current.filter((item) => item !== imageUrl))
+  function removePendingImage(previewUrl) {
+    setPendingImages((current) => {
+      const targetImage = current.find((item) => item.previewUrl === previewUrl)
+
+      if (targetImage?.previewUrl) {
+        URL.revokeObjectURL(targetImage.previewUrl)
+      }
+
+      return current.filter((item) => item.previewUrl !== previewUrl)
+    })
   }
 
   async function handleSavePortfolioGroup() {
     const normalizedTitle = collectionTitle.trim()
+    const normalizedDescription = collectionDescription.trim()
 
-    if (!normalizedTitle || !pendingImages.length) {
+    if (!normalizedTitle || !pendingImages.length || !currentUser?.id) {
       setUploadMessage('Add a category title and at least one photo before saving.')
       return
     }
 
-    try {
-      const savedAssetIds = await Promise.all(
-        pendingImages.map((image) => savePortfolioImage(image, currentUser?.id)),
-      )
-      const nextCollection = {
-        id: `portfolio-collection-${Date.now()}`,
-        title: normalizedTitle,
-        description: collectionDescription.trim(),
-        createdAt: new Date().toISOString(),
-        photos: savedAssetIds.map((assetId, index) => ({
-          id: `portfolio-photo-${Date.now()}-${index}`,
-          assetId,
-          previewUrl: pendingImages[index] || '',
-        })),
-      }
+    const existingRow = portfolioRows.find(
+      (row) => String(row.eventType || row.name || '').toLowerCase() === normalizedTitle.toLowerCase(),
+    )
+    const startingDisplayOrder = existingRow?.photos?.length || 0
 
-      const nextCollections = [...(currentUser?.portfolioCollections || []), nextCollection]
-      await updatePortfolioCollections(nextCollections)
+    try {
+      setUploadMessage('Saving portfolio images...')
+
+      await Promise.all(
+        pendingImages.map((image, index) =>
+          uploadPortfolioImage({
+            photographerId: currentUser.id,
+            file: image.file,
+            eventType: normalizedTitle,
+            title: normalizedTitle,
+            caption: normalizedDescription,
+            displayOrder: startingDisplayOrder + index,
+          }),
+        ),
+      )
+
+      await reloadPortfolioRows()
       setCollectionTitle('')
       setCollectionDescription('')
-      setPendingImages([])
-      if (fileInputRef.current) {
-        fileInputRef.current.value = ''
-      }
+      resetPendingUploads()
       setUploaderResetKey((current) => current + 1)
       setUploadMessage('Portfolio row added successfully.')
     } catch {
@@ -340,58 +217,19 @@ function PortfolioPage() {
   }
 
   async function handleDeleteCollection(collectionId) {
-    const collectionToDelete = currentPhotographerCollections.find((collection) => collection.id === collectionId)
-    const nextCollections = currentPhotographerCollections.filter((collection) => collection.id !== collectionId)
-    const assetIdsToDelete = (collectionToDelete?.photos || []).map((photo) => photo.assetId).filter(Boolean)
+    const rowToDelete = portfolioRows.find((row) => row.collectionId === collectionId)
 
-    try {
-      await deletePortfolioImages(assetIdsToDelete, currentUser?.id)
-    } catch {
-      // Ignore cleanup failures so the row can still be removed from the UI.
+    if (!rowToDelete || !currentUser?.id) {
+      return
     }
 
     try {
-      await updatePortfolioCollections(nextCollections)
-      setUploadMessage('Portfolio row removed successfully')
+      await deletePortfolioImagesByEventType(currentUser.id, rowToDelete.eventType)
+      await reloadPortfolioRows()
+      setUploadMessage('Portfolio row removed successfully.')
     } catch {
       setUploadMessage('We could not remove this portfolio row right now. Please try again.')
     }
-  }
-
-  function handleDragStart(collectionId) {
-    setDraggedCollectionId(collectionId)
-  }
-
-  async function handleDropOnCollection(targetCollectionId) {
-    if (!draggedCollectionId || draggedCollectionId === targetCollectionId) {
-      setDraggedCollectionId('')
-      return
-    }
-
-    const currentIndex = currentPhotographerCollections.findIndex((collection) => collection.id === draggedCollectionId)
-    const targetIndex = currentPhotographerCollections.findIndex((collection) => collection.id === targetCollectionId)
-
-    if (currentIndex === -1 || targetIndex === -1) {
-      setDraggedCollectionId('')
-      return
-    }
-
-    const nextCollections = [...currentPhotographerCollections]
-    const [movedCollection] = nextCollections.splice(currentIndex, 1)
-    nextCollections.splice(targetIndex, 0, movedCollection)
-
-    try {
-      await updatePortfolioCollections(nextCollections)
-      setUploadMessage('Portfolio row order updated')
-    } catch {
-      setUploadMessage('We could not update the portfolio row order right now. Please try again.')
-    } finally {
-      setDraggedCollectionId('')
-    }
-  }
-
-  function handleDragOverCollection(event) {
-    event.preventDefault()
   }
 
   return (
@@ -434,10 +272,10 @@ function PortfolioPage() {
       {canManagePortfolio ? (
         <section className="rounded-[2.5rem] border border-[color:var(--color-stroke)] bg-white/72 p-6 shadow-[0_20px_60px_rgba(73,56,37,0.08)] sm:p-8">
           <div className="max-w-3xl">
-            <p className="text-sm font-semibold uppercase tracking-[0.3em] text-gold">Photographer Uploads</p>
+            <p className="text-sm font-semibold uppercase tracking-[0.3em] text-soft-ink">Photographer Uploads</p>
             <h2 className="mt-4 font-display text-4xl leading-tight text-ink sm:text-5xl">Build your own portfolio rows.</h2>
             <p className="mt-4 text-sm leading-8 text-soft-ink sm:text-base">
-              Group your photos under one category title, upload the images you want, and PhotoMatch will display them as a dedicated row for clients to browse.
+              Upload photos to one event category and the same images will power both your portfolio page and the public Event page.
             </p>
           </div>
 
@@ -449,7 +287,7 @@ function PortfolioPage() {
                   type="text"
                   value={collectionTitle}
                   onChange={(event) => setCollectionTitle(event.target.value)}
-                  placeholder="Example: Campus graduation stories"
+                  placeholder="Example: Birthday"
                   className={inputClassName}
                 />
               </label>
@@ -484,12 +322,12 @@ function PortfolioPage() {
 
             {pendingImages.length ? (
               <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5">
-                {pendingImages.map((imageUrl) => (
-                  <div key={imageUrl} className="relative overflow-hidden rounded-[1.6rem] border border-[color:var(--color-stroke)] bg-white">
-                    <img src={imageUrl} alt="Pending portfolio upload" className="h-48 w-full object-cover" />
+                {pendingImages.map((image) => (
+                  <div key={image.previewUrl} className="relative overflow-hidden rounded-[1.6rem] border border-[color:var(--color-stroke)] bg-white">
+                    <img src={image.previewUrl} alt="Pending portfolio upload" className="h-48 w-full object-cover" />
                     <button
                       type="button"
-                      onClick={() => removePendingImage(imageUrl)}
+                      onClick={() => removePendingImage(image.previewUrl)}
                       className="absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full bg-[#2B2723] text-lg text-white shadow-[0_10px_24px_rgba(43,39,35,0.22)]"
                       aria-label="Remove photo"
                     >
@@ -516,16 +354,19 @@ function PortfolioPage() {
       ) : null}
 
       <div className={`${canManagePortfolio ? 'mt-12' : 'mt-10'} space-y-12`}>
-        {visibleRows.length ? (
+        {isLoadingRows ? (
+          <section className="rounded-[2.5rem] border border-[color:var(--color-stroke)] bg-white/60 px-6 py-12 text-center shadow-[0_20px_60px_rgba(73,56,37,0.08)]">
+            <h2 className="font-display text-4xl text-ink">Loading galleries...</h2>
+            <p className="mt-4 text-base leading-8 text-soft-ink">
+              We are loading the latest portfolio images from the database.
+            </p>
+          </section>
+        ) : visibleRows.length ? (
           visibleRows.map((row) => (
             <EventShowcaseRow
-              key={row.collectionId || row.name}
+              key={row.collectionId}
               row={row}
               onDeleteRow={row.isEditable ? handleDeleteCollection : undefined}
-              onDragStartRow={row.isEditable ? handleDragStart : undefined}
-              onDragOverRow={row.isEditable ? handleDragOverCollection : undefined}
-              onDropRow={row.isEditable ? handleDropOnCollection : undefined}
-              onDragEndRow={row.isEditable ? () => setDraggedCollectionId('') : undefined}
             />
           ))
         ) : (
@@ -548,64 +389,53 @@ function PortfolioPage() {
 export default PortfolioPage
 
 const inputClassName =
-  'w-full rounded-full border border-[color:var(--color-stroke)] bg-[#fffdf9] px-5 py-3 text-sm text-ink outline-none transition focus:border-gold'
+  'w-full rounded-full border border-[color:var(--color-border-strong)] bg-white px-5 py-3 text-sm text-ink outline-none transition focus:border-black'
 
-function buildUploadedPhotoCard({
-  photo,
-  index,
-  collectionTitle,
-  photographerUser,
-  linkedCreator,
-  storedPortfolioImages,
-}) {
-  const photographerName = photographerUser.name
-  const creatorCategories = linkedCreator?.eventCategories || []
-  const specialty = creatorCategories.length ? creatorCategories.join(', ') : collectionTitle
-  const profileImage =
-    photographerUser.profileImageUrl ||
-    linkedCreator?.imageUrl ||
-    '/default-user-profile.jpeg'
-  const image = photo.image || (photo.assetId ? storedPortfolioImages[photo.assetId] : '')
-    || photo.previewUrl
+function getPhotographerDisplayName(currentUser) {
+  return currentUser?.photographerProfile?.name || currentUser?.name || 'Photographer'
+}
 
-  if (!image) {
-    return null
-  }
+// Photographer Portfolio loads the same portfolio_images rows and groups them
+// by event_type so each uploaded category becomes one row in the UI.
+function groupPortfolioImagesByEventType(images, photographerName) {
+  const groupedRows = new Map()
 
+  images.forEach((image) => {
+    const groupKey = `${image.photographerId}::${String(image.eventType || '').toLowerCase()}`
+    const existingRow = groupedRows.get(groupKey)
+
+    if (!existingRow) {
+      groupedRows.set(groupKey, {
+        collectionId: groupKey,
+        ownerUserId: image.photographerId,
+        isEditable: true,
+        eventType: image.eventType,
+        name: image.title || image.eventType,
+        description: image.caption || '',
+        photographerNames: [photographerName],
+        photos: [buildPortfolioPhotoCard(image, photographerName)],
+      })
+      return
+    }
+
+    existingRow.photos.push(buildPortfolioPhotoCard(image, photographerName))
+
+    if (!existingRow.description && image.caption) {
+      existingRow.description = image.caption
+    }
+  })
+
+  return Array.from(groupedRows.values())
+}
+
+function buildPortfolioPhotoCard(image, photographerName) {
   return {
-    image,
-    title: `${collectionTitle} ${index + 1}`,
+    id: image.id,
+    image: image.imageUrl,
+    imagePath: image.imagePath,
+    title: image.title || image.eventType || 'Portfolio image',
     photographer: photographerName,
-    role: buildPhotographerRole(linkedCreator?.serviceType),
-    location: linkedCreator?.location || 'Singapore',
-    specialty,
-    whatTheyDo:
-      linkedCreator?.bio ||
-      `${photographerName} uploaded this set to show clients the look and feel of this shoot category.`,
-    profileImage,
-    rating: linkedCreator?.rating || 4.8,
-    experienceYears: 5 + (index % 4),
-    instagramUrl: `https://instagram.com/${slugifyName(photographerName)}`,
-    portfolioUrl: '#',
   }
-}
-
-function buildPhotographerRole(serviceType) {
-  if (serviceType === 'Videography') {
-    return 'Videographer'
-  }
-
-  if (serviceType === 'Photo + Video') {
-    return 'Photo + Video Creator'
-  }
-
-  return 'Photographer'
-}
-
-function slugifyName(name) {
-  return (name || 'photomatchcreator')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '')
 }
 
 function compressImageFile(file) {
@@ -615,15 +445,15 @@ function compressImageFile(file) {
     reader.onload = () => {
       const image = new Image()
 
-      image.onload = () => {
+      image.onload = async () => {
         try {
-          const primaryPass = encodeCompressedImage(image, 900, 0.58)
-          const finalPass =
-            primaryPass.length > 180000
-              ? encodeCompressedImage(image, 700, 0.46)
-              : primaryPass
+          const compressedFile = await encodeCompressedImage(image, file.name)
+          const previewUrl = URL.createObjectURL(compressedFile)
 
-          resolve(finalPass)
+          resolve({
+            file: compressedFile,
+            previewUrl,
+          })
         } catch {
           reject(new Error('Could not prepare image canvas.'))
         }
@@ -638,8 +468,9 @@ function compressImageFile(file) {
   })
 }
 
-function encodeCompressedImage(image, longestSide, quality) {
+function encodeCompressedImage(image, originalFileName) {
   const canvas = document.createElement('canvas')
+  const longestSide = 1400
   const scale = Math.min(1, longestSide / Math.max(image.width, image.height))
 
   canvas.width = Math.max(1, Math.round(image.width * scale))
@@ -652,5 +483,23 @@ function encodeCompressedImage(image, longestSide, quality) {
   }
 
   context.drawImage(image, 0, 0, canvas.width, canvas.height)
-  return canvas.toDataURL('image/webp', quality)
+
+  return new Promise((resolve, reject) => {
+    canvas.toBlob(
+      (blob) => {
+        if (!blob) {
+          reject(new Error('Could not compress image.'))
+          return
+        }
+
+        const normalizedBaseName = String(originalFileName || 'portfolio-image')
+          .replace(/\.[^/.]+$/, '')
+          .replace(/\s+/g, '-')
+
+        resolve(new File([blob], `${normalizedBaseName}.webp`, { type: 'image/webp' }))
+      },
+      'image/webp',
+      0.78,
+    )
+  })
 }

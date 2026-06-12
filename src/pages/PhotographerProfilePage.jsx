@@ -119,7 +119,7 @@ function PhotographerProfilePage() {
         </div>
 
         <div>
-          <p className="text-sm font-semibold uppercase tracking-[0.24em] text-gold">{creator.serviceType}</p>
+          <p className="text-sm font-semibold uppercase tracking-[0.24em] text-soft-ink">{creator.serviceType}</p>
           <h1 className="mt-4 font-display text-6xl leading-none text-ink">{profile.name}</h1>
           <p className="mt-4 text-lg font-semibold text-soft-ink">{profile.tagline}</p>
           <p className="mt-2 text-lg text-soft-ink">{profile.location}</p>
@@ -160,7 +160,7 @@ function PhotographerProfilePage() {
       <section className="mt-12 rounded-[2.4rem] border border-[color:var(--color-stroke)] bg-white/78 p-8 shadow-[0_20px_60px_rgba(73,56,37,0.08)] sm:p-10">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <p className="text-sm font-semibold uppercase tracking-[0.24em] text-gold">Availability</p>
+            <p className="text-sm font-semibold uppercase tracking-[0.24em] text-soft-ink">Availability</p>
             <h2 className="mt-4 font-display text-5xl leading-none text-ink">Calendar</h2>
             <p className="mt-4 max-w-2xl text-sm leading-7 text-soft-ink">
               Check unavailable dates before reaching out.
@@ -180,7 +180,7 @@ function PhotographerProfilePage() {
           </div>
         </div>
 
-        <div className="mt-8 rounded-[2rem] border border-[color:var(--color-stroke)] bg-[#fffdf9] p-6">
+        <div className="mt-8 rounded-[2rem] border border-[color:var(--color-stroke)] bg-[var(--color-surface)] p-6">
           <div className="flex flex-col gap-4 border-b border-[color:var(--color-stroke)] pb-5 sm:flex-row sm:items-center sm:justify-between">
             <h3 className="font-display text-3xl text-ink">{monthLabel}</h3>
 
@@ -215,7 +215,7 @@ function PhotographerProfilePage() {
             {weekdayLabels.map((label) => (
               <div
                 key={label}
-                className="rounded-full bg-[#f8f1e6] px-3 py-3 text-center text-xs font-semibold uppercase tracking-[0.18em] text-gold"
+                className="rounded-full bg-[#f3f4f6] px-3 py-3 text-center text-xs font-semibold uppercase tracking-[0.18em] text-soft-ink"
               >
                 {label}
               </div>
@@ -272,7 +272,7 @@ function PhotographerProfilePage() {
         <section className="mt-12 rounded-[2.4rem] border border-[color:var(--color-stroke)] bg-white/78 p-8 shadow-[0_20px_60px_rgba(73,56,37,0.08)] sm:p-10">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <p className="text-sm font-semibold uppercase tracking-[0.24em] text-gold">Packages & Pricing</p>
+              <p className="text-sm font-semibold uppercase tracking-[0.24em] text-soft-ink">Packages & Pricing</p>
               <h2 className="mt-4 font-display text-5xl leading-none text-ink">Packages clients can review before enquiring.</h2>
             </div>
             <p className="max-w-xl text-sm leading-7 text-soft-ink">
@@ -284,7 +284,7 @@ function PhotographerProfilePage() {
             {publicPackages.map((packageItem) => (
               <article
                 key={packageItem.id}
-                className="relative rounded-[2rem] border border-[color:var(--color-stroke)] bg-[#fffdf9] p-6 shadow-[0_16px_40px_rgba(73,56,37,0.06)]"
+                className="relative rounded-[2rem] border border-[color:var(--color-stroke)] bg-white p-6 shadow-[0_16px_40px_rgba(0,0,0,0.06)]"
               >
                 {packageItem.isRecommended ? (
                   <span className="absolute right-5 top-5 rounded-full bg-[#eef0ff] px-3 py-1 text-xs font-semibold uppercase tracking-[0.18em] text-[#4f46e5]">
@@ -292,7 +292,7 @@ function PhotographerProfilePage() {
                   </span>
                 ) : null}
 
-                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-gold">{packageItem.category || 'Photography package'}</p>
+                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-soft-ink">{packageItem.category || 'Photography package'}</p>
                 <h3 className="mt-4 font-display text-4xl leading-none text-ink">{packageItem.packageName}</h3>
                 <p className="mt-4 text-sm leading-7 text-soft-ink">{packageItem.description || 'Package details prepared for clients who want a clearer pricing starting point.'}</p>
 
@@ -331,7 +331,7 @@ const weekdayLabels = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 function Detail({ label, value }) {
   return (
     <div>
-      <p className="text-xs font-semibold uppercase tracking-[0.18em] text-gold">{label}</p>
+      <p className="text-xs font-semibold uppercase tracking-[0.18em] text-soft-ink">{label}</p>
       <p className="mt-2 text-sm leading-7 text-soft-ink">{value}</p>
     </div>
   )

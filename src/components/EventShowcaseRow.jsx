@@ -4,7 +4,9 @@ function EventShowcaseRow({ row, onDeleteRow, onDragStartRow, onDragOverRow, onD
   const trackRef = useRef(null)
   const showSliderButtons = row.photos.length > 3
   const [activePhotoIndex, setActivePhotoIndex] = useState(null)
-  const showManagementControls = Boolean(onDeleteRow)
+  const canDeleteRow = typeof onDeleteRow === 'function'
+  const canDragRows = typeof onDragStartRow === 'function'
+  const showManagementControls = canDeleteRow || canDragRows
 
   function scrollRow(direction) {
     if (!trackRef.current) {
@@ -112,22 +114,26 @@ function EventShowcaseRow({ row, onDeleteRow, onDragStartRow, onDragOverRow, onD
           <div className="flex flex-col items-end gap-3">
             {showManagementControls ? (
               <div className="flex items-center gap-3">
-                <button
-                  type="button"
-                  className="inline-flex items-center gap-2 rounded-full border border-[color:var(--color-stroke)] bg-white px-4 py-2 text-sm font-semibold text-ink transition hover:bg-sand"
-                  aria-label={`Drag row ${row.name}`}
-                  title="Drag and drop to reorder"
-                >
-                  <span className="text-base">↕</span>
-                  <span>Drag Row</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onDeleteRow?.(row.collectionId)}
-                  className="inline-flex items-center rounded-full border border-[#e2c8bf] bg-[#fff4f1] px-4 py-2 text-sm font-semibold text-[#8a4d36] transition hover:bg-[#fdeae3]"
-                >
-                  Delete Row
-                </button>
+                {canDragRows ? (
+                  <button
+                    type="button"
+                    className="inline-flex items-center gap-2 rounded-full border border-[color:var(--color-stroke)] bg-white px-4 py-2 text-sm font-semibold text-ink transition hover:bg-sand"
+                    aria-label={`Drag row ${row.name}`}
+                    title="Drag and drop to reorder"
+                  >
+                    <span className="text-base">↕</span>
+                    <span>Drag Row</span>
+                  </button>
+                ) : null}
+                {canDeleteRow ? (
+                  <button
+                    type="button"
+                    onClick={() => onDeleteRow?.(row.collectionId)}
+                    className="inline-flex items-center rounded-full border border-[#e2c8bf] bg-[#fff4f1] px-4 py-2 text-sm font-semibold text-[#8a4d36] transition hover:bg-[#fdeae3]"
+                  >
+                    Delete Row
+                  </button>
+                ) : null}
               </div>
             ) : null}
 
@@ -160,7 +166,7 @@ function EventShowcaseRow({ row, onDeleteRow, onDragStartRow, onDragOverRow, onD
         >
           {row.photos.map((photo, index) => (
             <div
-              key={photo.title || photo.image}
+              key={photo.id || photo.title || photo.image}
               className="w-[22rem] shrink-0 snap-start sm:w-[28rem] lg:w-[calc((100%-2.5rem)/3)]"
             >
               <button

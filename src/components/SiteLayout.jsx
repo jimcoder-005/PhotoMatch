@@ -61,17 +61,27 @@ function SiteLayout() {
 
   return (
     <div className="min-h-screen">
-      <header className="sticky top-0 z-[100] border-b border-[color:var(--color-stroke)] bg-[rgba(255,250,244,0.82)] backdrop-blur">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-4 lg:px-10">
-          <NavLink to={currentUser?.role === 'client' ? '/book' : currentUser?.role === 'photographer' ? '/portfolio' : '/'} className="flex flex-col">
-            <span className="font-display text-3xl leading-none text-ink">PhotoMatch</span>
-            <span className="text-xs uppercase tracking-[0.35em] text-soft-ink">Creator Marketplace</span>
+      <header className="sticky top-0 z-[100] border-b border-[color:var(--color-stroke)] bg-white/92 backdrop-blur">
+        <div className="flex w-full items-center justify-between px-4 py-4 lg:px-6">
+          <NavLink
+            to={currentUser?.role === 'client' ? '/book' : currentUser?.role === 'photographer' ? '/portfolio' : '/'}
+            className="flex items-center gap-3"
+          >
+            <img
+              src="/photomatch-logo.jpeg"
+              alt="PhotoMatch logo"
+              className="h-11 w-11 object-contain"
+            />
+            <span className="flex flex-col">
+              <span className="font-display text-3xl leading-none text-ink">PhotoMatch</span>
+              <span className="text-xs uppercase tracking-[0.35em] text-soft-ink">Creator Marketplace</span>
+            </span>
           </NavLink>
 
           <nav className={`relative z-[110] hidden items-center text-sm font-semibold text-soft-ink md:flex ${
             isPhotographer
-              ? 'rounded-full border border-[color:var(--color-stroke)] bg-white/78 p-2 shadow-[0_14px_40px_rgba(73,56,37,0.08)]'
-              : 'gap-2 rounded-full border border-[color:var(--color-stroke)] bg-white/78 p-2 shadow-[0_14px_40px_rgba(73,56,37,0.08)]'
+              ? 'rounded-full border border-[color:var(--color-stroke)] bg-white p-2 shadow-[0_14px_40px_rgba(0,0,0,0.06)]'
+              : 'gap-2 rounded-full border border-[color:var(--color-stroke)] bg-white p-2 shadow-[0_14px_40px_rgba(0,0,0,0.06)]'
           }`}>
             {navLinks.map((link) => (
               <NavLink
@@ -81,8 +91,8 @@ function SiteLayout() {
                 className={({ isActive }) =>
                   `relative rounded-full px-4 py-2 font-semibold transition ${
                     isActive
-                      ? 'bg-[#2B2723] !text-white shadow-[0_12px_24px_rgba(43,39,35,0.18)]'
-                      : 'text-soft-ink hover:bg-[#f7f1e7] hover:text-ink'
+                      ? 'bg-[#111111] !text-white shadow-[0_12px_24px_rgba(0,0,0,0.14)]'
+                      : 'text-soft-ink hover:bg-[#f3f4f6] hover:text-ink'
                   }`
                 }
               >
@@ -96,13 +106,13 @@ function SiteLayout() {
               <>
                 <NavLink
                   to="/login"
-                  className="rounded-full border border-[color:var(--color-stroke)] bg-white px-5 py-2 text-sm font-semibold text-ink transition hover:bg-sand"
+                  className="rounded-full border border-[color:var(--color-stroke)] bg-white px-5 py-2 text-sm font-semibold text-ink transition hover:bg-[#f5f5f5]"
                 >
                   Log In
                 </NavLink>
                 <NavLink
                   to="/signup"
-                  className="rounded-full bg-olive px-5 py-2 text-sm font-semibold text-white transition hover:bg-[#46523f]"
+                  className="rounded-full bg-olive px-5 py-2 text-sm font-semibold !text-white transition hover:bg-[#2a2a2a]"
                 >
                   Sign Up
                 </NavLink>
@@ -112,7 +122,7 @@ function SiteLayout() {
                 type="button"
                 onClick={handleLogout}
                 disabled={isLoggingOut}
-                className="rounded-full border border-[color:var(--color-stroke)] bg-white px-5 py-2 text-sm font-semibold text-ink transition hover:bg-sand"
+                className="rounded-full border border-[color:var(--color-stroke)] bg-white px-5 py-2 text-sm font-semibold text-ink transition hover:bg-[#f5f5f5]"
               >
                 {isLoggingOut ? 'Logging Out...' : 'Log Out'}
               </button>
@@ -120,11 +130,11 @@ function SiteLayout() {
           </div>
         </div>
 
-        <div className="relative z-[110] mx-auto mt-1 w-full max-w-7xl px-6 pb-3 md:hidden lg:px-10">
+        <div className="relative z-[110] mt-1 w-full px-4 pb-3 md:hidden lg:px-6">
           <nav className={`flex overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${
             isPhotographer
-              ? 'gap-2 rounded-[1.6rem] border border-[color:var(--color-stroke)] bg-white/82 p-2 shadow-[0_14px_40px_rgba(73,56,37,0.08)]'
-              : 'gap-2 rounded-[1.6rem] border border-[color:var(--color-stroke)] bg-white/82 p-2 shadow-[0_14px_40px_rgba(73,56,37,0.08)]'
+              ? 'gap-2 rounded-[1.6rem] border border-[color:var(--color-stroke)] bg-white p-2 shadow-[0_14px_40px_rgba(0,0,0,0.06)]'
+              : 'gap-2 rounded-[1.6rem] border border-[color:var(--color-stroke)] bg-white p-2 shadow-[0_14px_40px_rgba(0,0,0,0.06)]'
           }`}>
             {navLinks.map((link) => (
               <NavLink
@@ -134,8 +144,8 @@ function SiteLayout() {
                 className={({ isActive }) =>
                   `shrink-0 rounded-full px-4 py-2 text-sm font-semibold transition ${
                     isActive
-                      ? 'bg-[#2B2723] !text-white'
-                      : 'bg-[#fffaf4] text-soft-ink'
+                      ? 'bg-[#111111] !text-white shadow-[0_12px_24px_rgba(0,0,0,0.14)]'
+                      : 'bg-[#f3f4f6] text-soft-ink'
                   }`
                 }
               >
@@ -149,7 +159,7 @@ function SiteLayout() {
               <NavLink to="/login" className="rounded-full border border-[color:var(--color-stroke)] bg-white px-4 py-2 text-sm font-semibold text-ink">
                 Log In
               </NavLink>
-              <NavLink to="/signup" className="rounded-full bg-olive px-4 py-2 text-sm font-semibold text-white">
+              <NavLink to="/signup" className="rounded-full bg-olive px-4 py-2 text-sm font-semibold !text-white">
                 Sign Up
               </NavLink>
             </div>
@@ -170,22 +180,9 @@ function SiteLayout() {
         <Outlet />
       </main>
 
-      <footer className="border-t border-[color:var(--color-stroke)] bg-[rgba(255,250,244,0.92)]">
-        <div className="mx-auto flex max-w-7xl flex-col gap-6 px-6 py-10 lg:flex-row lg:items-end lg:justify-between lg:px-10">
-          <div>
-            <p className="font-display text-3xl text-ink">PhotoMatch</p>
-            <p className="mt-2 max-w-xl text-sm leading-7 text-soft-ink">
-              A niche marketplace for photography and videography, designed to help clients find
-              the right creator and send a guided Smart Match request in one place.
-            </p>
-          </div>
-
-          <div className="flex gap-6 text-sm font-semibold text-soft-ink">
-            <a href="mailto:hello@photomatch.com">hello@photomatch.com</a>
-            <a href="https://wa.me/6591234567" target="_blank" rel="noreferrer">
-              WhatsApp
-            </a>
-          </div>
+      <footer className="border-t border-[color:var(--color-stroke)] bg-white">
+        <div className="mx-auto flex max-w-7xl justify-center px-6 py-8 lg:px-10">
+          <p className="text-center text-sm font-medium text-soft-ink">@2026 PhotoMatch. All rights reserved. Built by Jimmy Sin</p>
         </div>
       </footer>
 
