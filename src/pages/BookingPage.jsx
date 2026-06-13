@@ -94,7 +94,7 @@ const questionSteps = [
   },
   {
     id: 'remarks',
-    title: 'Any extra remarks for the photographer?',
+    title: 'Tell the photographers more about your shoot',
   },
 ]
 
@@ -430,8 +430,21 @@ function BookingPage() {
   }
 
   function getMatchPhotographerImage(match) {
-    const linkedUser = users.find((user) => user.role === 'photographer' && user.profileImageUrl && (user.linkedCreatorId === match.id || user.name === match.name))
-    return linkedUser?.profileImageUrl || match.imageUrl
+    const linkedUser = users.find(
+      (user) => user.role === 'photographer' && (user.linkedCreatorId === match.id || user.name === match.name),
+    )
+    const linkedPortfolioImage = linkedUser?.portfolioCollections
+      ?.flatMap((collection) => collection?.photos || [])
+      ?.map((photo) => photo?.url || photo?.previewUrl || photo?.src)
+      ?.find(Boolean)
+
+    return (
+      linkedPortfolioImage ||
+      match.portfolioSamples?.[0] ||
+      match.coverPhoto ||
+      linkedUser?.profileImageUrl ||
+      match.imageUrl
+    )
   }
 
   function toggleShortlist(creatorId) {
@@ -651,10 +664,6 @@ function BookingPage() {
                     alt={match.name}
                     className="h-72 w-full object-cover sm:h-80"
                   />
-                  <div className="absolute left-4 top-4 rounded-full bg-[#fffdf9]/95 px-4 py-2 shadow-[0_12px_30px_rgba(43,36,31,0.16)]">
-                    <p className="text-xs font-semibold uppercase tracking-[0.18em] text-gold">Match score</p>
-                    <p className="mt-1 text-lg font-semibold text-ink">{match.matchScore}%</p>
-                  </div>
                 </div>
 
                 <div className="p-6 sm:p-7">
@@ -689,24 +698,24 @@ function BookingPage() {
                     ))}
                   </div>
 
-                  <div className="mt-7 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                  <div className="mt-7 grid grid-cols-2 gap-3">
                     <Link
                       to={`/photographers/${match.id}`}
-                      className="rounded-full border border-[color:var(--color-stroke)] bg-white px-4 py-3 text-center text-sm font-semibold text-ink transition hover:bg-sand"
+                      className="flex min-h-12 items-center justify-center rounded-full border border-[color:var(--color-stroke)] bg-white px-5 py-3 text-center text-sm font-semibold text-ink transition hover:bg-sand"
                     >
                       View Profile
                     </Link>
                     <button
                       type="button"
                       onClick={() => handleMessageMatch(match)}
-                      className="rounded-full bg-olive px-4 py-3 text-center text-sm font-semibold text-white transition hover:bg-[#46523f]"
+                      className="flex min-h-12 items-center justify-center rounded-full bg-olive px-5 py-3 text-center text-sm font-semibold text-white transition hover:bg-[#46523f]"
                     >
                       Message
                     </button>
                     <button
                       type="button"
                       onClick={() => toggleShortlist(match.id)}
-                      className={`rounded-full px-4 py-3 text-sm font-semibold transition ${
+                      className={`col-span-2 flex min-h-12 items-center justify-center rounded-full px-5 py-3 text-sm font-semibold transition ${
                         shortlistedIds.includes(match.id)
                           ? 'bg-[#2b241f] text-white'
                           : 'border border-[color:var(--color-stroke)] bg-white text-ink hover:bg-sand'
@@ -943,12 +952,12 @@ function QuestionContent({
   return (
     <div>
       <label className="block">
-        <span className="mb-2 block text-sm font-semibold text-soft-ink">Extra remarks</span>
+        <span className="mb-2 block text-sm font-semibold text-soft-ink">Description</span>
         <textarea
           value={answers.remarks}
           onChange={(event) => onTextChange('remarks', event.target.value)}
           placeholder="Example: Please arrive 15 minutes early, the shoot is outdoors, we have 20 guests, or I prefer more candid photos."
-          className={`${inputClassName} min-h-56 resize-y rounded-[2rem] px-5 py-4`}
+          className={`${inputClassName} min-h-56 resize-y rounded-none px-5 py-4`}
         />
       </label>
 
@@ -1154,18 +1163,18 @@ function getLocationScore(answers, creator) {
     )
 
     if (distanceKm <= 20) {
-      return { score: 18, label: `${creator.location} · ${distanceKm.toFixed(0)} km away` }
+      return { score: 18, label: formatLocationDistanceLabel(creator.location, distanceKm) }
     }
 
     if (distanceKm <= 80) {
-      return { score: 14, label: `${creator.location} · ${distanceKm.toFixed(0)} km away` }
+      return { score: 14, label: formatLocationDistanceLabel(creator.location, distanceKm) }
     }
 
     if (distanceKm <= 250) {
-      return { score: 9, label: `${creator.location} · ${distanceKm.toFixed(0)} km away` }
+      return { score: 9, label: formatLocationDistanceLabel(creator.location, distanceKm) }
     }
 
-    return { score: 4, label: `${creator.location} · ${distanceKm.toFixed(0)} km away` }
+    return { score: 4, label: formatLocationDistanceLabel(creator.location, distanceKm) }
   }
 
   const normalizedLocation = answers.locationText.toLowerCase()
@@ -1180,6 +1189,16 @@ function getLocationScore(answers, creator) {
   }
 
   return { score: 5, label: creator.location }
+}
+
+function formatLocationDistanceLabel(location, distanceKm) {
+  const roundedDistanceKm = Math.round(distanceKm)
+
+  if (roundedDistanceKm <= 0) {
+    return location
+  }
+
+  return `${location} · ${roundedDistanceKm} km away`
 }
 
 function getBudgetScore(budgetLabel, startingPrice) {

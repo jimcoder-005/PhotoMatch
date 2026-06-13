@@ -1,8 +1,18 @@
 import { useEffect, useRef, useState } from 'react'
 
-function EventShowcaseRow({ row, onDeleteRow, onDragStartRow, onDragOverRow, onDropRow, onDragEndRow }) {
+function EventShowcaseRow({
+  row,
+  variant = 'portfolio',
+  onDeleteRow,
+  onDragStartRow,
+  onDragOverRow,
+  onDropRow,
+  onDragEndRow,
+}) {
   const trackRef = useRef(null)
-  const showSliderButtons = row.photos.length > 3
+  const isEventGallery = variant === 'event-gallery'
+  const displayedPhotos = isEventGallery ? row.photos.slice(0, 6) : row.photos
+  const showSliderButtons = !isEventGallery && row.photos.length > 3
   const [activePhotoIndex, setActivePhotoIndex] = useState(null)
   const canDeleteRow = typeof onDeleteRow === 'function'
   const canDragRows = typeof onDragStartRow === 'function'
@@ -78,6 +88,80 @@ function EventShowcaseRow({ row, onDeleteRow, onDragStartRow, onDragOverRow, onD
     ? row.photographerNames.join(', ')
     : row.photos[0]?.photographer || ''
 
+  if (isEventGallery) {
+    return (
+      <>
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-6">
+          {displayedPhotos.map((photo, index) => (
+            <button
+              key={photo.id || photo.title || photo.image}
+              type="button"
+              onClick={() => openLightbox(index)}
+              className="block w-full overflow-hidden rounded-[1.35rem] bg-white shadow-[0_14px_34px_rgba(73,56,37,0.09)]"
+              aria-label={`Open ${row.name} image ${index + 1}`}
+            >
+              <img
+                src={photo.image}
+                alt={photo.title || row.name}
+                className="aspect-[5/6] w-full object-cover transition duration-300 hover:scale-[1.02]"
+              />
+            </button>
+          ))}
+        </div>
+
+        {activePhoto ? (
+          <div
+            className="fixed inset-0 z-[140] flex items-center justify-center bg-[rgba(20,16,14,0.88)] backdrop-blur-sm"
+            onClick={closeLightbox}
+          >
+            <button
+              type="button"
+              onClick={closeLightbox}
+              className="absolute right-5 top-5 flex h-11 w-11 items-center justify-center rounded-full border border-white/25 bg-white/10 text-2xl text-white transition hover:bg-white/18"
+              aria-label="Close full image"
+            >
+              ×
+            </button>
+
+            {displayedPhotos.length > 1 ? (
+              <>
+                <button
+                  type="button"
+                  onClick={(event) => {
+                    event.stopPropagation()
+                    showPreviousPhoto()
+                  }}
+                  className="absolute left-4 top-1/2 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full border border-white/25 bg-white/10 text-2xl text-white transition hover:bg-white/18 sm:left-8"
+                  aria-label="Show previous photo"
+                >
+                  ←
+                </button>
+                <button
+                  type="button"
+                  onClick={(event) => {
+                    event.stopPropagation()
+                    showNextPhoto()
+                  }}
+                  className="absolute right-4 top-1/2 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full border border-white/25 bg-white/10 text-2xl text-white transition hover:bg-white/18 sm:right-8"
+                  aria-label="Show next photo"
+                >
+                  →
+                </button>
+              </>
+            ) : null}
+
+            <img
+              src={activePhoto.image}
+              alt={activePhoto.title || row.name}
+              className="max-h-screen max-w-screen object-contain"
+              onClick={(event) => event.stopPropagation()}
+            />
+          </div>
+        ) : null}
+      </>
+    )
+  }
+
   return (
     <>
       <section
@@ -95,7 +179,7 @@ function EventShowcaseRow({ row, onDeleteRow, onDragStartRow, onDragOverRow, onD
                 Event Gallery
               </span>
               <span className="rounded-full border border-[color:var(--color-stroke)] bg-white px-3 py-1 text-xs font-semibold uppercase tracking-[0.18em] text-soft-ink">
-                {row.photos.length} photos
+                {displayedPhotos.length} photos
               </span>
             </div>
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
@@ -164,7 +248,7 @@ function EventShowcaseRow({ row, onDeleteRow, onDragStartRow, onDragOverRow, onD
           ref={trackRef}
           className="mt-8 flex snap-x snap-mandatory gap-5 overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
-          {row.photos.map((photo, index) => (
+          {displayedPhotos.map((photo, index) => (
             <div
               key={photo.id || photo.title || photo.image}
               className="w-[22rem] shrink-0 snap-start sm:w-[28rem] lg:w-[calc((100%-2.5rem)/3)]"

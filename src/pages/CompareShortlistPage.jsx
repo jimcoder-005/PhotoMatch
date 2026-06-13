@@ -2,6 +2,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useEffect, useMemo, useState } from 'react'
 import { useAuth } from '../context/AuthContext'
 import { getMarketplacePhotographers } from '../lib/photographerDirectory'
+import { fetchEventGalleryImages } from '../lib/portfolioImages'
 import usePageTitle from '../hooks/usePageTitle'
 
 const creatorCompareMeta = {
@@ -52,72 +53,6 @@ const creatorCompareMeta = {
   },
 }
 
-const creatorSampleImages = {
-  'creator-001': [
-    'https://images.unsplash.com/photo-1511285560929-80b456fea0bc?auto=format&fit=crop&w=700&q=80',
-    'https://images.unsplash.com/photo-1522673607200-164d1b6ce486?auto=format&fit=crop&w=700&q=80',
-    'https://images.unsplash.com/photo-1519225421980-715cb0215aed?auto=format&fit=crop&w=700&q=80',
-    'https://images.unsplash.com/photo-1529636798458-92182e662485?auto=format&fit=crop&w=700&q=80',
-    'https://images.unsplash.com/photo-1515934751635-c81c6bc9a2d8?auto=format&fit=crop&w=700&q=80',
-  ],
-  'creator-002': [
-    'https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=700&q=80',
-    'https://images.unsplash.com/photo-1505236858219-8359eb29e329?auto=format&fit=crop&w=700&q=80',
-    'https://images.unsplash.com/photo-1516035069371-29a1b244cc32?auto=format&fit=crop&w=700&q=80',
-    'https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=700&q=80',
-    'https://images.unsplash.com/photo-1492691527719-9d1e07e534b4?auto=format&fit=crop&w=700&q=80',
-  ],
-  'creator-003': [
-    'https://images.unsplash.com/photo-1516589178581-6cd7833ae3b2?auto=format&fit=crop&w=700&q=80',
-    'https://images.unsplash.com/photo-1511895426328-dc8714191300?auto=format&fit=crop&w=700&q=80',
-    'https://images.unsplash.com/photo-1517457373958-b7bdd4587205?auto=format&fit=crop&w=700&q=80',
-    'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=700&q=80',
-    'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=700&q=80',
-  ],
-  'creator-004': [
-    'https://images.unsplash.com/photo-1511578314322-379afb476865?auto=format&fit=crop&w=700&q=80',
-    'https://images.unsplash.com/photo-1552664730-d307ca884978?auto=format&fit=crop&w=700&q=80',
-    'https://images.unsplash.com/photo-1521737604893-d14cc237f11d?auto=format&fit=crop&w=700&q=80',
-    'https://images.unsplash.com/photo-1517048676732-d65bc937f952?auto=format&fit=crop&w=700&q=80',
-    'https://images.unsplash.com/photo-1497366811353-6870744d04b2?auto=format&fit=crop&w=700&q=80',
-  ],
-  'creator-005': [
-    'https://images.unsplash.com/photo-1519345182560-3f2917c472ef?auto=format&fit=crop&w=700&q=80',
-    'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=700&q=80',
-    'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=700&q=80',
-    'https://images.unsplash.com/photo-1515934751635-c81c6bc9a2d8?auto=format&fit=crop&w=700&q=80',
-    'https://images.unsplash.com/photo-1529636798458-92182e662485?auto=format&fit=crop&w=700&q=80',
-  ],
-  'creator-006': [
-    'https://images.unsplash.com/photo-1513278974582-3e1b4a4fa21d?auto=format&fit=crop&w=700&q=80',
-    'https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=700&q=80',
-    'https://images.unsplash.com/photo-1492691527719-9d1e07e534b4?auto=format&fit=crop&w=700&q=80',
-    'https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=700&q=80',
-    'https://images.unsplash.com/photo-1505236858219-8359eb29e329?auto=format&fit=crop&w=700&q=80',
-  ],
-  'creator-007': [
-    'https://images.unsplash.com/photo-1503095396549-807759245b35?auto=format&fit=crop&w=700&q=80',
-    'https://images.unsplash.com/photo-1511379938547-c1f69419868d?auto=format&fit=crop&w=700&q=80',
-    'https://images.unsplash.com/photo-1501386761578-eac5c94b800a?auto=format&fit=crop&w=700&q=80',
-    'https://images.unsplash.com/photo-1500534314209-a25ddb2bd429?auto=format&fit=crop&w=700&q=80',
-    'https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=700&q=80',
-  ],
-  'creator-008': [
-    'https://images.unsplash.com/photo-1517649763962-0c623066013b?auto=format&fit=crop&w=700&q=80',
-    'https://images.unsplash.com/photo-1547347298-4074fc3086f0?auto=format&fit=crop&w=700&q=80',
-    'https://images.unsplash.com/photo-1517048676732-d65bc937f952?auto=format&fit=crop&w=700&q=80',
-    'https://images.unsplash.com/photo-1511578314322-379afb476865?auto=format&fit=crop&w=700&q=80',
-    'https://images.unsplash.com/photo-1552664730-d307ca884978?auto=format&fit=crop&w=700&q=80',
-  ],
-  'creator-009': [
-    'https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=700&q=80',
-    'https://images.unsplash.com/photo-1497366811353-6870744d04b2?auto=format&fit=crop&w=700&q=80',
-    'https://images.unsplash.com/photo-1500534314209-a25ddb2bd429?auto=format&fit=crop&w=700&q=80',
-    'https://images.unsplash.com/photo-1492691527719-9d1e07e534b4?auto=format&fit=crop&w=700&q=80',
-    'https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=700&q=80',
-  ],
-}
-
 function CompareShortlistPage() {
   usePageTitle('Compare Shortlist | PhotoMatch')
   const navigate = useNavigate()
@@ -125,6 +60,7 @@ function CompareShortlistPage() {
   const [selectedCompareIds, setSelectedCompareIds] = useState([])
   const [compareMessage, setCompareMessage] = useState('')
   const [previewStartById, setPreviewStartById] = useState({})
+  const [portfolioRows, setPortfolioRows] = useState([])
 
   const creators = useMemo(
     () => getMarketplacePhotographers(users, publicPhotographerProfiles),
@@ -164,6 +100,30 @@ function CompareShortlistPage() {
       return nextSelection
     })
   }, [shortlistKey, savedCreators])
+
+  useEffect(() => {
+    let isActive = true
+
+    async function loadPortfolioRows() {
+      try {
+        const rows = await fetchEventGalleryImages()
+
+        if (isActive) {
+          setPortfolioRows(Array.isArray(rows) ? rows : [])
+        }
+      } catch {
+        if (isActive) {
+          setPortfolioRows([])
+        }
+      }
+    }
+
+    loadPortfolioRows()
+
+    return () => {
+      isActive = false
+    }
+  }, [])
 
   if (!currentUser) {
     return (
@@ -245,7 +205,7 @@ function CompareShortlistPage() {
   function handlePreviewSlide(creatorId, direction, totalImages) {
     setPreviewStartById((current) => {
       const currentIndex = current[creatorId] || 0
-      const maxStart = Math.max(totalImages - 3, 0)
+      const maxStart = Math.max(totalImages - 2, 0)
       const nextIndex = Math.min(Math.max(currentIndex + direction, 0), maxStart)
       return {
         ...current,
@@ -254,12 +214,28 @@ function CompareShortlistPage() {
     })
   }
 
+  const portfolioRowsByCreatorId = useMemo(() => {
+    const rowsByCreatorId = new Map()
+
+    portfolioRows.forEach((row) => {
+      if (!row?.ownerUserId) {
+        return
+      }
+
+      const existingRows = rowsByCreatorId.get(row.ownerUserId) || []
+      rowsByCreatorId.set(row.ownerUserId, [...existingRows, row])
+    })
+
+    return rowsByCreatorId
+  }, [portfolioRows])
+
   const comparisonRows = comparedCreators.map((creator) =>
     buildComparisonEntry({
       creator,
       matchScoreMap: shortlistMatchScoreMap,
       latestRequestAnswers,
       profileImageUrl: getSavedCreatorProfileImage(creator),
+      portfolioRows: portfolioRowsByCreatorId.get(creator.userId || creator.id) || [],
       previewStartIndex: previewStartById[creator.id] || 0,
     }),
   )
@@ -402,7 +378,7 @@ function CompareShortlistPage() {
                         <button
                           type="button"
                           onClick={() => handlePreviewSlide(row.id, -1, row.sampleImages.length)}
-                          disabled={row.previewStartIndex === 0}
+                          disabled={row.sampleImages.length <= 2 || row.previewStartIndex === 0}
                           className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[color:var(--color-stroke)] bg-white text-lg font-semibold text-ink transition hover:bg-sand disabled:cursor-not-allowed disabled:opacity-40"
                         >
                           ←
@@ -410,23 +386,35 @@ function CompareShortlistPage() {
                         <button
                           type="button"
                           onClick={() => handlePreviewSlide(row.id, 1, row.sampleImages.length)}
-                          disabled={row.previewStartIndex >= row.sampleImages.length - 3}
+                          disabled={row.sampleImages.length <= 2 || row.previewStartIndex >= row.sampleImages.length - 2}
                           className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[color:var(--color-stroke)] bg-white text-lg font-semibold text-ink transition hover:bg-sand disabled:cursor-not-allowed disabled:opacity-40"
                         >
                           →
                         </button>
                       </div>
                     </div>
-                    <div className="mt-4 grid grid-cols-3 gap-3">
-                      {row.visibleSampleImages.map((image, index) => (
-                        <img
-                          key={`${row.id}-sample-${row.previewStartIndex + index}`}
-                          src={image}
-                          alt={`${row.name} sample ${row.previewStartIndex + index + 1}`}
-                          className="aspect-[4/5] w-full rounded-[1.2rem] object-cover shadow-[0_10px_24px_rgba(43,36,31,0.1)]"
-                        />
-                      ))}
-                    </div>
+                    {row.visibleSampleImages.length ? (
+                      <div className="mt-4 overflow-hidden rounded-[1.8rem] border border-[color:var(--color-stroke)] bg-white/70 p-3 shadow-[0_16px_36px_rgba(73,56,37,0.08)]">
+                        <div className="flex gap-3">
+                          {row.visibleSampleImages.map((image, index) => (
+                            <div
+                              key={`${row.id}-sample-${row.previewStartIndex + index}`}
+                              className="min-w-0 flex-1 overflow-hidden rounded-[1.4rem] bg-[#f8f8f8]"
+                            >
+                              <img
+                                src={image}
+                                alt={`${row.name} sample ${row.previewStartIndex + index + 1}`}
+                                className="aspect-[5/6] w-full object-cover"
+                              />
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="mt-4 rounded-[1.2rem] border border-dashed border-[color:var(--color-stroke)] bg-white px-4 py-6 text-sm text-soft-ink">
+                        No portfolio row photos uploaded yet.
+                      </div>
+                    )}
                   </div>
 
                   <div className="mt-5 grid gap-2 sm:grid-cols-2">
@@ -517,8 +505,23 @@ function buildMatchesForCompare(answers, creators) {
     .slice(0, 5)
 }
 
-function buildComparisonEntry({ creator, matchScoreMap, latestRequestAnswers, profileImageUrl, previewStartIndex = 0 }) {
-  const sampleImages = creator.portfolioSamples?.slice(0, 6) || [profileImageUrl, profileImageUrl, profileImageUrl]
+function buildComparisonEntry({
+  creator,
+  matchScoreMap,
+  latestRequestAnswers,
+  profileImageUrl,
+  portfolioRows = [],
+  previewStartIndex = 0,
+}) {
+  const rowImages = portfolioRows
+    .flatMap((row) => (Array.isArray(row?.photos) ? row.photos : []))
+    .map((photo) => photo?.image)
+    .filter(Boolean)
+  const linkedPortfolioImages = [
+    ...(Array.isArray(creator?.portfolioRowImages) ? creator.portfolioRowImages : []),
+    ...extractPortfolioCollectionImages(creator?.linkedUser),
+  ].filter(Boolean)
+  const sampleImages = [...new Set([...rowImages, ...linkedPortfolioImages])].slice(0, 6)
   const deliverables = creator.supportedDeliverables?.join(', ') || 'Not provided'
 
   return {
@@ -536,8 +539,22 @@ function buildComparisonEntry({ creator, matchScoreMap, latestRequestAnswers, pr
     deliverables,
     sampleImages,
     previewStartIndex,
-    visibleSampleImages: sampleImages.slice(previewStartIndex, previewStartIndex + 3),
+    visibleSampleImages: sampleImages.slice(previewStartIndex, previewStartIndex + 2),
   }
+}
+
+function extractPortfolioCollectionImages(user) {
+  const collections = Array.isArray(user?.portfolioCollections)
+    ? user.portfolioCollections
+    : Array.isArray(user?.photographerProfile?.portfolioCollections)
+      ? user.photographerProfile.portfolioCollections
+      : []
+
+  return collections.flatMap((collection) =>
+    (Array.isArray(collection?.photos) ? collection.photos : [])
+      .map((photo) => photo?.url || photo?.previewUrl || photo?.src)
+      .filter(Boolean),
+  )
 }
 
 function formatEstimatedPriceRange(startingPrice, serviceType) {

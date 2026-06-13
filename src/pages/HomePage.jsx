@@ -286,7 +286,7 @@ function HomePage() {
           <img
             src="/home-hero-wedding.jpeg"
             alt="Wedding couple hero"
-            className="h-[42rem] w-full object-cover object-center md:h-[46rem] xl:h-[48rem]"
+            className="h-[44rem] w-full object-cover object-center md:h-[48rem] xl:h-[50rem]"
           />
           <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(20,16,14,0.78)_0%,rgba(20,16,14,0.58)_34%,rgba(20,16,14,0.18)_60%,rgba(20,16,14,0.1)_100%)]" />
 

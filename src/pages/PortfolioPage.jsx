@@ -28,6 +28,7 @@ function PortfolioPage() {
   const [selectedCategory, setSelectedCategory] = useState('All')
   const [portfolioRows, setPortfolioRows] = useState([])
   const [isLoadingRows, setIsLoadingRows] = useState(true)
+  const [activePublicPhoto, setActivePublicPhoto] = useState(null)
 
   const publicCategoryOptions = useMemo(() => {
     if (canManagePortfolio) {
@@ -58,6 +59,29 @@ function PortfolioPage() {
 
     return portfolioRows.filter((row) => String(row.name || '').toLowerCase() === selectedCategory.toLowerCase())
   }, [canManagePortfolio, portfolioRows, selectedCategory])
+
+  const publicGalleryPhotos = useMemo(() => {
+    if (canManagePortfolio || !isPublicEventPage) {
+      return []
+    }
+
+    const flattenedPhotos = visibleRows.flatMap((row) =>
+      row.photos.map((photo, index) => ({
+        ...photo,
+        galleryKey: `${row.collectionId}-${photo.id || photo.image || index}`,
+        rowName: row.name,
+      })),
+    )
+
+    const randomizedPhotos = [...flattenedPhotos]
+
+    for (let index = randomizedPhotos.length - 1; index > 0; index -= 1) {
+      const swapIndex = Math.floor(Math.random() * (index + 1))
+      ;[randomizedPhotos[index], randomizedPhotos[swapIndex]] = [randomizedPhotos[swapIndex], randomizedPhotos[index]]
+    }
+
+    return randomizedPhotos
+  }, [canManagePortfolio, isPublicEventPage, visibleRows])
 
   useEffect(() => {
     setSelectedCategory('All')
@@ -233,19 +257,19 @@ function PortfolioPage() {
   }
 
   return (
-    <div className="mx-auto max-w-7xl px-6 py-16 lg:px-10">
+    <div className="mx-auto max-w-7xl px-5 pt-6 lg:px-8">
       {!canManagePortfolio && isPublicEventPage ? (
-        <section className="overflow-hidden rounded-[2.8rem] border border-[color:var(--color-stroke)] bg-[linear-gradient(135deg,rgba(255,255,255,0.9),rgba(255,247,238,0.72))] px-6 py-8 shadow-[0_24px_70px_rgba(73,56,37,0.08)] sm:px-8 lg:px-10">
+        <section className="border-b border-[color:rgba(17,17,17,0.08)] px-0 pt-0">
           <div className="max-w-4xl">
             <SectionHeading
-              eyebrow="Event Showcase"
-              title="Explore event photos on PhotoMatch."
-              description="Browse real galleries and discover each photographer's style."
+              eyebrow="Event Gallery"
+              title="Explore Event Photos"
+              description="Browse a shared pool of photos from different events and photographers."
             />
           </div>
 
           {publicCategoryOptions.length > 1 ? (
-            <div className="mt-8 flex flex-wrap gap-3">
+            <div className="mt-8 flex flex-wrap gap-3 pb-3">
               {publicCategoryOptions.map((category) => {
                 const isActive = category === selectedCategory
 
@@ -266,6 +290,7 @@ function PortfolioPage() {
               })}
             </div>
           ) : null}
+
         </section>
       ) : null}
 
@@ -353,7 +378,7 @@ function PortfolioPage() {
         </section>
       ) : null}
 
-      <div className={`${canManagePortfolio ? 'mt-12' : 'mt-10'} space-y-12`}>
+      <div className={`${canManagePortfolio ? 'mt-12' : 'mt-4'} space-y-12`}>
         {isLoadingRows ? (
           <section className="rounded-[2.5rem] border border-[color:var(--color-stroke)] bg-white/60 px-6 py-12 text-center shadow-[0_20px_60px_rgba(73,56,37,0.08)]">
             <h2 className="font-display text-4xl text-ink">Loading galleries...</h2>
@@ -361,6 +386,35 @@ function PortfolioPage() {
               We are loading the latest portfolio images from the database.
             </p>
           </section>
+        ) : !canManagePortfolio && isPublicEventPage ? (
+          publicGalleryPhotos.length ? (
+            <section className="columns-1 gap-0 sm:columns-2 xl:columns-3">
+              {publicGalleryPhotos.map((photo, index) => (
+                <button
+                  key={photo.galleryKey}
+                  type="button"
+                  onClick={() => setActivePublicPhoto(index)}
+                  className="mb-0 block w-full break-inside-avoid text-left align-top"
+                  aria-label={`Open ${photo.title || photo.rowName || 'gallery'} image ${index + 1}`}
+                >
+                  <img
+                    src={photo.image}
+                    alt={photo.title || photo.rowName || 'Event gallery photo'}
+                    className="block h-auto w-full object-contain"
+                  />
+                </button>
+              ))}
+            </section>
+          ) : (
+            <section className="rounded-[2.5rem] border border-[color:var(--color-stroke)] bg-white/60 px-6 py-12 text-center shadow-[0_20px_60px_rgba(73,56,37,0.08)]">
+              <h2 className="font-display text-4xl text-ink">No uploaded event rows yet.</h2>
+              <p className="mt-4 text-base leading-8 text-soft-ink">
+                {selectedCategory === 'All'
+                  ? 'Photographer-posted portfolio categories will appear here once they upload and group their photos.'
+                  : `No public rows found for ${selectedCategory} yet.`}
+              </p>
+            </section>
+          )
         ) : visibleRows.length ? (
           visibleRows.map((row) => (
             <EventShowcaseRow
@@ -382,6 +436,58 @@ function PortfolioPage() {
           </section>
         )}
       </div>
+
+      {!canManagePortfolio && isPublicEventPage && activePublicPhoto !== null && publicGalleryPhotos[activePublicPhoto] ? (
+        <div
+          className="fixed inset-0 z-[140] flex items-center justify-center bg-[rgba(20,16,14,0.88)] backdrop-blur-sm"
+          onClick={() => setActivePublicPhoto(null)}
+        >
+          <button
+            type="button"
+            onClick={() => setActivePublicPhoto(null)}
+            className="absolute right-5 top-5 flex h-11 w-11 items-center justify-center rounded-full border border-white/25 bg-white/10 text-2xl text-white transition hover:bg-white/18"
+            aria-label="Close full image"
+          >
+            ×
+          </button>
+          {publicGalleryPhotos.length > 1 ? (
+            <>
+              <button
+                type="button"
+                onClick={(event) => {
+                  event.stopPropagation()
+                  setActivePublicPhoto((current) =>
+                    current === null ? current : current === 0 ? publicGalleryPhotos.length - 1 : current - 1,
+                  )
+                }}
+                className="absolute left-4 top-1/2 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full border border-white/25 bg-white/10 text-2xl text-white transition hover:bg-white/18 sm:left-8"
+                aria-label="Show previous photo"
+              >
+                ←
+              </button>
+              <button
+                type="button"
+                onClick={(event) => {
+                  event.stopPropagation()
+                  setActivePublicPhoto((current) =>
+                    current === null ? current : current === publicGalleryPhotos.length - 1 ? 0 : current + 1,
+                  )
+                }}
+                className="absolute right-4 top-1/2 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full border border-white/25 bg-white/10 text-2xl text-white transition hover:bg-white/18 sm:right-8"
+                aria-label="Show next photo"
+              >
+                →
+              </button>
+            </>
+          ) : null}
+          <img
+            src={publicGalleryPhotos[activePublicPhoto].image}
+            alt={publicGalleryPhotos[activePublicPhoto].title || publicGalleryPhotos[activePublicPhoto].rowName || 'Event gallery photo'}
+            className="max-h-screen max-w-screen object-contain"
+            onClick={(event) => event.stopPropagation()}
+          />
+        </div>
+      ) : null}
     </div>
   )
 }

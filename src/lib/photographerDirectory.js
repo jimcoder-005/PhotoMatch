@@ -137,6 +137,7 @@ export function buildPhotographerDirectoryEntry(user) {
     imageUrl: profilePhoto,
     profilePhoto,
     coverPhoto,
+    portfolioRowImages: portfolioImages,
     portfolioSamples: portfolioImages.length ? portfolioImages : [coverPhoto, profilePhoto].filter(Boolean),
     startingPrice: Number.isFinite(startingPrice) && startingPrice > 0 ? startingPrice : 0,
     rating: 5,
@@ -186,6 +187,7 @@ function buildPublicProfileDirectoryEntry(profile) {
     imageUrl: profilePhoto,
     profilePhoto,
     coverPhoto,
+    portfolioRowImages: portfolioSamples,
     portfolioSamples: portfolioSamples.length ? portfolioSamples : [coverPhoto, profilePhoto].filter(Boolean),
     startingPrice: Number.isFinite(startingPrice) && startingPrice > 0 ? startingPrice : 0,
     rating: 5,
@@ -233,6 +235,9 @@ function mergeDirectoryEntries(baseEntry, publicEntry) {
     imageUrl: pickMeaningfulValue(publicEntry.imageUrl, baseEntry.imageUrl, defaultProfilePhoto),
     profilePhoto: pickMeaningfulValue(publicEntry.profilePhoto, baseEntry.profilePhoto, defaultProfilePhoto),
     coverPhoto: pickMeaningfulValue(publicEntry.coverPhoto, baseEntry.coverPhoto, defaultCoverPhoto),
+    portfolioRowImages: isMeaningfulValue(publicEntry.portfolioRowImages)
+      ? publicEntry.portfolioRowImages
+      : baseEntry.portfolioRowImages,
     portfolioSamples: isMeaningfulValue(publicEntry.portfolioSamples) ? publicEntry.portfolioSamples : baseEntry.portfolioSamples,
     startingPrice: pickMeaningfulValue(publicEntry.startingPrice, baseEntry.startingPrice, 0),
     tagline: pickMeaningfulValue(publicEntry.tagline, baseEntry.tagline, ''),

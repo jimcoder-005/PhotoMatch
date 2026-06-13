@@ -387,8 +387,8 @@ function buildPhotographyJobRequest(clientUser, requestAnswers = {}) {
     endTime: addDurationToTime(requestAnswers.startTime, requestAnswers.duration),
     duration: requestAnswers.duration || 'To be discussed',
     peopleCount: 1,
-    indoorOutdoor: 'Not specified',
-    style: requestAnswers.style || 'Not specified',
+    indoorOutdoor: '',
+    style: requestAnswers.style || '',
     deliverables: deliverables.length ? deliverables.join(', ') : 'To be discussed',
     description: requestAnswers.remarks?.trim() || 'Client posted this request through Smart Match.',
     summary: summaryParts.join(' ') || 'Client posted this request through Smart Match.',
@@ -1409,12 +1409,26 @@ export function AuthProvider({ children }) {
 
     await deleteJobRequest(jobId)
     setJobRequests((current) => current.filter((job) => job.id !== jobId))
-    updateCurrentUser((user) => ({
-      ...user,
-      postedJobRequests: Array.isArray(user.postedJobRequests)
-        ? user.postedJobRequests.filter((job) => job?.id !== jobId)
+
+    const updatedUser = {
+      ...currentUser,
+      postedJobRequests: Array.isArray(currentUser.postedJobRequests)
+        ? currentUser.postedJobRequests.filter((job) => job?.id !== jobId)
         : [],
-    }))
+    }
+
+    const nextUsers = sanitizeLoadedUsers(
+      users.map((user) => (user.id === currentUser.id ? updatedUser : user)),
+    )
+
+    hasLocalMutationsRef.current = true
+    setUsers(nextUsers)
+    writeUsers(nextUsers)
+
+    await upsertAppUsers([updatedUser]).catch((error) => {
+      console.error('Failed to persist deleted client listing removal.', error)
+      throw new Error('We deleted the listing locally, but could not save that change. Please try again.')
+    })
   }
 
   function updateProfile(details) {
