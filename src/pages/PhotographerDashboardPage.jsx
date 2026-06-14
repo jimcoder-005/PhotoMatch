@@ -23,6 +23,11 @@ function PhotographerDashboardPage() {
   const upcomingBookings = photographerBookings.filter((booking) => booking.status === 'confirmed')
   const completedBookings = photographerBookings.filter((booking) => booking.status === 'completed')
   const totalBookings = photographerBookings.length
+  const receivedReviews = [...(currentUser?.receivedReviews || [])].sort(
+    (left, right) =>
+      new Date(right.updatedAt || right.createdAt || 0).getTime() -
+      new Date(left.updatedAt || left.createdAt || 0).getTime(),
+  )
 
   useEffect(() => {
     setAccountName(currentUser?.name || '')
@@ -246,6 +251,25 @@ function PhotographerDashboardPage() {
           </Card>
           </div>
         </div>
+
+        <div className="mt-10">
+          <Card
+            title="Client Reviews"
+            description="Read the latest feedback clients have left after completed shoots."
+          >
+            {receivedReviews.length ? (
+              <div className="grid gap-4 xl:grid-cols-3">
+                {receivedReviews.map((review) => (
+                  <ReviewDashboardCard key={review.id} review={review} />
+                ))}
+              </div>
+            ) : (
+              <p className="rounded-[1.5rem] bg-[var(--color-surface)] px-5 py-4 text-sm leading-7 text-soft-ink">
+                No reviews yet. Completed client reviews will appear here once they are submitted.
+              </p>
+            )}
+          </Card>
+        </div>
       </div>
 
       {pendingImageSrc ? (
@@ -324,6 +348,45 @@ function BookingDashboardCard({ booking }) {
   )
 }
 
+function ReviewDashboardCard({ review }) {
+  return (
+    <article className="rounded-[1.6rem] border border-[color:var(--color-stroke)] bg-white px-5 py-5">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <p className="text-sm font-semibold text-ink">{review.clientName || 'Client'}</p>
+          <p className="mt-1 text-sm text-soft-ink">
+            {review.shootType || review.packageName || 'Completed shoot'}
+          </p>
+        </div>
+        <span className="rounded-full bg-[#fff4df] px-3 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-[#a76b00]">
+          {Number(review.rating || 0).toFixed(1)} / 5
+        </span>
+      </div>
+
+      <p className="mt-4 text-sm leading-7 text-soft-ink">
+        {review.comment || 'No written review provided.'}
+      </p>
+
+      {Array.isArray(review.tags) && review.tags.length ? (
+        <div className="mt-4 flex flex-wrap gap-2">
+          {review.tags.map((tag) => (
+            <span
+              key={tag}
+              className="rounded-full border border-[color:var(--color-stroke)] bg-[var(--color-surface)] px-3 py-1 text-xs font-semibold text-soft-ink"
+            >
+              {tag}
+            </span>
+          ))}
+        </div>
+      ) : null}
+
+      <p className="mt-4 text-xs font-semibold uppercase tracking-[0.16em] text-soft-ink">
+        {formatReviewDate(review.createdAt || review.updatedAt)}
+      </p>
+    </article>
+  )
+}
+
 function formatDashboardMoney(value) {
   const amount = Number(String(value ?? '').replace(/[^0-9.]/g, ''))
 
@@ -332,6 +395,18 @@ function formatDashboardMoney(value) {
   }
 
   return `S$ ${amount.toLocaleString()}`
+}
+
+function formatReviewDate(value) {
+  if (!value) {
+    return 'Recent review'
+  }
+
+  return new Date(value).toLocaleDateString('en-SG', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  })
 }
 
 const inputClassName =
