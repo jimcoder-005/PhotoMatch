@@ -84,6 +84,8 @@ function mapAppUserRow(row) {
   })
 }
 
+export { mapAppUserRow }
+
 export async function fetchAppUsers() {
   if (!supabase) {
     return []
@@ -99,6 +101,52 @@ export async function fetchAppUsers() {
   }
 
   return (data || []).map(mapAppUserRow).filter(Boolean)
+}
+
+export async function findLegacyLoginUser(email, password) {
+  ensureSupabase()
+
+  const normalizedEmail = typeof email === 'string' ? email.trim().toLowerCase() : ''
+  const normalizedPassword = typeof password === 'string' ? password : ''
+
+  if (!normalizedEmail || !normalizedPassword) {
+    return null
+  }
+
+  const { data, error } = await supabase.rpc('verify_legacy_login', {
+    login_email: normalizedEmail,
+    login_password: normalizedPassword,
+  })
+
+  if (error) {
+    throw error
+  }
+
+  return Array.isArray(data) && data.length ? mapAppUserRow(data[0]) : null
+}
+
+export async function repairAppUserIdentity({ userId, email, name = '', phone = '' }) {
+  ensureSupabase()
+
+  const normalizedUserId = typeof userId === 'string' ? userId.trim() : ''
+  const normalizedEmail = typeof email === 'string' ? email.trim().toLowerCase() : ''
+
+  if (!normalizedUserId || !normalizedEmail) {
+    return null
+  }
+
+  const { data, error } = await supabase.rpc('repair_app_user_identity', {
+    target_user_id: normalizedUserId,
+    target_email: normalizedEmail,
+    target_name: typeof name === 'string' ? name.trim() : '',
+    target_phone: typeof phone === 'string' ? phone.trim() : '',
+  })
+
+  if (error) {
+    throw error
+  }
+
+  return mapAppUserRow(data)
 }
 
 export async function upsertAppUsers(users) {

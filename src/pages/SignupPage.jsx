@@ -45,6 +45,7 @@ function SignupPage() {
     role: role || 'client',
   })
   const [error, setError] = useState('')
+  const [successMessage, setSuccessMessage] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [showConfirmPassword, setShowConfirmPassword] = useState(false)
 
@@ -63,6 +64,7 @@ function SignupPage() {
   async function handleSubmit(event) {
     event.preventDefault()
     setError('')
+    setSuccessMessage('')
 
     if (form.password !== form.confirmPassword) {
       setError('Passwords do not match.')
@@ -74,6 +76,14 @@ function SignupPage() {
         ...form,
         role: selectedRole,
       })
+
+      if (user?.requiresEmailConfirmation) {
+        setSuccessMessage(
+          'Account created. Please confirm your email first, then log in from the correct workspace.',
+        )
+        return
+      }
+
       navigate(getDestinationForUser(user, redirectTo))
     } catch (submissionError) {
       setError(submissionError.message)
@@ -233,6 +243,12 @@ function SignupPage() {
               {error ? (
                 <p className="rounded-[1.2rem] border border-[#efc3c3] bg-[#fff5f5] px-4 py-3 text-sm text-[#9f3a38]">
                   {error}
+                </p>
+              ) : null}
+
+              {successMessage ? (
+                <p className="rounded-[1.2rem] border border-[#cfe3c8] bg-[#f5fbf1] px-4 py-3 text-sm text-[#40663d]">
+                  {successMessage}
                 </p>
               ) : null}
 

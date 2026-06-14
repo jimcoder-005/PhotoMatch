@@ -54,14 +54,6 @@ function LoginPage() {
         role: selectedRole,
       })
 
-      if (user.role !== selectedRole) {
-        throw new Error(
-          selectedRole === 'photographer'
-            ? 'This account is registered as a client. Please use the client login instead.'
-            : 'This account is registered as a photographer. Please use the photographer login instead.',
-        )
-      }
-
       navigate(getDestinationForUser(user, redirectTo))
     } catch (submissionError) {
       setError(submissionError.message)

@@ -10,6 +10,7 @@ import ForPhotographersPage from './pages/ForPhotographersPage'
 import HomePage from './pages/HomePage'
 import LoginPage from './pages/LoginPage'
 import MessagesPage from './pages/MessagesPage'
+import PhotoshootPrepPage from './pages/PhotoshootPrepPage'
 import PhotographerCalendarPage from './pages/PhotographerCalendarPage'
 import PhotographerDashboardPage from './pages/PhotographerDashboardPage'
 import PhotographerPackagesPricingPage from './pages/PhotographerPackagesPricingPage'
@@ -59,6 +60,7 @@ function App() {
         <Route path="/dashboard" element={<ClientDashboardPage />} />
         <Route path="/compare-shortlist" element={<CompareShortlistPage />} />
         <Route path="/messages" element={<MessagesPage />} />
+        <Route path="/photoshoot-prep/:conversationId" element={<PhotoshootPrepPage />} />
         <Route path="/photographer-dashboard" element={<PhotographerDashboardPage />} />
         <Route path="/photographer-calendar" element={<PhotographerCalendarPage />} />
         <Route path="/photographer/packages-pricing" element={<PhotographerPackagesPricingPage />} />

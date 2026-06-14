@@ -87,11 +87,11 @@ const photographerMessageTemplates = [
 function getStageSelectClassName(stage) {
   switch (stage) {
     case 'Quoting':
-      return 'border-[#f2a93b] bg-[#fff1d8] text-[#8f5200]'
+      return 'border-[#f2a93b] bg-[#fff3df] text-[#b86800]'
     case 'Shoot Prep':
-      return 'border-[#8f82ff] bg-[#ede9ff] text-[#4338ca]'
+      return 'border-[#8b5cf6] bg-[#f3ebff] text-[#6d28d9]'
     case 'Finished':
-      return 'border-[#58c37d] bg-[#e5f9eb] text-[#18733b]'
+      return 'border-[#72c08f] bg-[#e8f7ee] text-[#20794a]'
     default:
       return 'border-[color:var(--color-stroke)] bg-white text-ink'
   }
@@ -100,53 +100,61 @@ function getStageSelectClassName(stage) {
 function getStageCardClassName(stage) {
   switch (stage) {
     case 'Quoting':
-      return 'border-[#f2d19a] bg-[#fff8ec]'
+      return 'border-[#f5d39a] bg-[#fffaf1]'
     case 'Shoot Prep':
-      return 'border-[#cfc6ff] bg-[#f6f3ff]'
+      return 'border-[#d7c4fb] bg-[#faf7ff]'
     case 'Finished':
-      return 'border-[#bfe4c9] bg-[#eefaf1]'
+      return 'border-[#b8e1c8] bg-[#f4fbf6]'
     default:
-      return 'border-[color:var(--color-stroke)] bg-[#fffdf9]'
+      return 'border-[rgba(17,17,17,0.12)] bg-white'
   }
 }
 
 function getStageTitleClassName(stage) {
   switch (stage) {
     case 'Quoting':
-      return 'text-[#b7791f]'
+      return 'text-[#b86800]'
     case 'Shoot Prep':
-      return 'text-[#5b4be1]'
+      return 'text-[#6d28d9]'
     case 'Finished':
-      return 'text-[#22804a]'
+      return 'text-[#20794a]'
     default:
-      return 'text-gold'
+      return 'text-[#111111]'
   }
 }
 
 function getStagePrimaryButtonClassName(stage) {
   switch (stage) {
     case 'Quoting':
-      return 'bg-[#f2a93b] text-white hover:bg-[#de9525]'
+      return 'bg-[#f2a93b] text-white hover:bg-[#e19415]'
     case 'Shoot Prep':
-      return 'bg-[#6f5be8] text-white hover:bg-[#5f4cd3]'
+      return 'bg-[#8b5cf6] text-white hover:bg-[#7c3aed]'
     case 'Finished':
-      return 'bg-[#2ea85f] text-white hover:bg-[#24884d]'
+      return 'bg-[#38a169] text-white hover:bg-[#2f855a]'
     default:
-      return 'bg-olive text-white hover:bg-[#46523f]'
+      return 'bg-[#111111] text-white hover:bg-black'
   }
 }
 
 function getStageSecondaryButtonClassName(stage) {
   switch (stage) {
     case 'Quoting':
-      return 'border-[#f2d19a] bg-[#fff8ec] text-[#8f5200] hover:bg-[#ffefcf]'
+      return 'border-[#f5d39a] bg-white text-[#b86800] hover:bg-[#fff8ef]'
     case 'Shoot Prep':
-      return 'border-[#cfc6ff] bg-[#f6f3ff] text-[#4338ca] hover:bg-[#ede9ff]'
+      return 'border-[#d7c4fb] bg-white text-[#6d28d9] hover:bg-[#faf7ff]'
     case 'Finished':
-      return 'border-[#bfe4c9] bg-[#eefaf1] text-[#18733b] hover:bg-[#e3f6e8]'
+      return 'border-[#b8e1c8] bg-white text-[#20794a] hover:bg-[#f3fbf6]'
     default:
-      return 'border-[color:var(--color-stroke)] bg-white text-ink hover:bg-sand'
+      return 'border-[color:var(--color-stroke)] bg-white text-ink hover:bg-[#f6f6f6]'
   }
+}
+
+function getStageDisplayLabel(stage) {
+  if (stage === 'Finished') {
+    return 'Completed'
+  }
+
+  return stage
 }
 
 function normalizeConversationStage(stage) {
@@ -205,6 +213,7 @@ function MessagesPage() {
   const [selectedAttachments, setSelectedAttachments] = useState([])
   const [attachmentUploadStatus, setAttachmentUploadStatus] = useState('')
   const [deleteStatus, setDeleteStatus] = useState('')
+  const [searchQuery, setSearchQuery] = useState('')
   const composeAttachmentInputRef = useRef(null)
   const replyAttachmentInputRef = useRef(null)
 
@@ -228,6 +237,20 @@ function MessagesPage() {
     () => [...conversationRecords].sort((first, second) => new Date(second.latestAt) - new Date(first.latestAt)),
     [conversationRecords],
   )
+  const filteredConversations = useMemo(() => {
+    const normalizedQuery = searchQuery.trim().toLowerCase()
+
+    if (!normalizedQuery) {
+      return conversations
+    }
+
+    return conversations.filter((conversation) => {
+      const peerName = getConversationPeerName(conversation, currentUser).toLowerCase()
+      const preview = String(conversation.latestPreview || '').toLowerCase()
+      const shootType = String(conversation.details?.shootType || '').toLowerCase()
+      return peerName.includes(normalizedQuery) || preview.includes(normalizedQuery) || shootType.includes(normalizedQuery)
+    })
+  }, [conversations, currentUser, searchQuery])
 
   useEffect(() => {
     if (!conversations.length) {
@@ -797,6 +820,7 @@ function MessagesPage() {
     }
   }
 
+
   function buildOptimisticConversation() {
     const sentAt = new Date().toISOString()
     const automatedReplyText = 'Thanks for reaching out. I will review your message and reply soon.'
@@ -928,24 +952,42 @@ function MessagesPage() {
 
   return (
     <div className="mx-auto max-w-[96rem] px-4 py-10 lg:px-8 lg:py-12">
-      <section className="overflow-hidden rounded-[2.4rem] border border-[color:var(--color-stroke)] bg-white/80 shadow-[0_24px_80px_rgba(73,56,37,0.08)]">
+      <div className="mb-8">
+        <h1 className="font-display text-[3.1rem] leading-[0.95] text-[#111111] sm:text-[4rem]">Messages</h1>
+        <p className="mt-3 text-base leading-7 text-[#666666]">Manage enquiries and bookings in one place.</p>
+      </div>
+
+      <section className="overflow-hidden rounded-[2.4rem] border border-[rgba(17,17,17,0.08)] bg-[radial-gradient(circle_at_top_left,rgba(255,255,255,0.98),rgba(246,246,246,0.96))] shadow-[0_24px_80px_rgba(17,17,17,0.06)]">
         <div className="grid min-h-[78vh] lg:grid-cols-[23rem_minmax(0,1fr)]">
-          <aside className="border-b border-[color:var(--color-stroke)] bg-[#fdf9f2] p-5 lg:border-b-0 lg:border-r lg:p-7">
+          <aside className="border-b border-[rgba(17,17,17,0.08)] bg-[linear-gradient(180deg,#ffffff_0%,#fafafa_100%)] p-5 lg:border-b-0 lg:border-r lg:p-7">
             <div className="flex items-start justify-between gap-4">
               <div>
-                <p className="text-sm font-semibold uppercase tracking-[0.3em] text-gold">Inbox</p>
-                <h1 className="mt-3 font-display text-5xl leading-none text-ink">Conversations</h1>
+                <p className="text-sm font-semibold uppercase tracking-[0.3em] text-[#111111]">Inbox</p>
+                <h2 className="mt-3 font-display text-[2.2rem] leading-none text-[#111111]">Conversations</h2>
               </div>
-              <div className="flex h-14 w-14 items-center justify-center rounded-full bg-white text-lg font-semibold text-ink shadow-[0_12px_30px_rgba(43,36,31,0.08)]">
+              <div className="flex h-12 w-12 items-center justify-center rounded-full border border-[rgba(17,17,17,0.08)] bg-white text-base font-semibold text-[#111111] shadow-[0_10px_28px_rgba(17,17,17,0.05)]">
                 {conversations.length}
               </div>
             </div>
 
-            <div className="mt-5 space-y-0.5">
-              {conversations.length > 0 ? (
-                conversations.map((conversation) => {
+            <div className="mt-5 flex items-center gap-3 rounded-[1.35rem] border border-[rgba(17,17,17,0.08)] bg-white px-4 py-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.6)]">
+              <SearchIcon />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(event) => setSearchQuery(event.target.value)}
+                placeholder="Search conversations"
+                className="w-full border-0 bg-transparent text-sm text-[#111111] outline-none placeholder:text-[#8a8a8a]"
+              />
+            </div>
+
+            <div className="mt-5 space-y-3">
+              {filteredConversations.length > 0 ? (
+                filteredConversations.map((conversation) => {
                   const peerImage = getConversationPeerImage(conversation, currentUser, users)
-const peerName = getConversationPeerName(conversation, currentUser)
+                  const peerName = getConversationPeerName(conversation, currentUser)
+                  const isActive = conversation.id === selectedConversationId && !isComposingNewMessage
+                  const stage = normalizeConversationStage(conversation.stage)
 
                   return (
                     <button
@@ -958,10 +1000,10 @@ const peerName = getConversationPeerName(conversation, currentUser)
                         setComposeError('')
                         setSummaryStatus('')
                       }}
-                      className={`w-full rounded-[1.7rem] border px-4 py-3 text-left transition ${
-                        conversation.id === selectedConversationId && !isComposingNewMessage
-                          ? 'border-[#6a775d] bg-[#6a775d] text-white shadow-[0_16px_36px_rgba(84,98,77,0.22)]'
-                          : 'border-[color:var(--color-stroke)] bg-white hover:bg-white'
+                      className={`w-full rounded-[1.7rem] border px-4 py-4 text-left transition ${
+                        isActive
+                          ? 'border-[#111111] bg-[#f7f7f7] shadow-[0_16px_36px_rgba(17,17,17,0.08)]'
+                          : 'border-[rgba(17,17,17,0.08)] bg-white/88 hover:bg-white'
                       }`}
                     >
                       <div className="flex items-start gap-3">
@@ -971,45 +1013,32 @@ const peerName = getConversationPeerName(conversation, currentUser)
                           initials={getInitials(peerName)}
                           className="h-12 w-12"
                           fallbackClassName={
-                            conversation.id === selectedConversationId && !isComposingNewMessage
-                              ? 'bg-white/18 text-white'
-                              : 'bg-[#efe6d8] text-ink'
+                            isActive
+                              ? 'bg-[#111111] text-white'
+                              : 'bg-[#111111] text-white'
                           }
                         />
 
                         <div className="min-w-0 flex-1">
                           <div className="flex items-start justify-between gap-3">
-                            <p className="truncate text-base font-semibold">{peerName}</p>
+                            <p className="truncate text-base font-semibold text-[#111111]">{peerName}</p>
                             <div className="flex items-center gap-2">
                               {conversation.unread ? (
-                                <span
-                                  className={`h-2.5 w-2.5 rounded-full ${
-                                    conversation.id === selectedConversationId && !isComposingNewMessage
-                                      ? 'bg-white'
-                                      : 'bg-olive'
-                                  }`}
-                                />
+                                <span className="h-2.5 w-2.5 rounded-full bg-[#111111]" />
                               ) : null}
-                              <span
-                                className={`text-[0.68rem] font-semibold uppercase tracking-[0.16em] ${
-                                  conversation.id === selectedConversationId && !isComposingNewMessage
-                                    ? 'text-[#f4ede2]'
-                                    : 'text-soft-ink'
-                                }`}
-                              >
+                              <span className="text-[0.68rem] font-semibold uppercase tracking-[0.16em] text-[#7a7a7a]">
                                 {formatDateTime(conversation.latestAt)}
                               </span>
                             </div>
                           </div>
-                          <p
-                            className={`mt-1 line-clamp-2 text-sm leading-6 ${
-                              conversation.id === selectedConversationId && !isComposingNewMessage
-                                ? 'text-[#f7f1e8]'
-                                : 'text-soft-ink'
-                            }`}
-                          >
+                          <p className="mt-1 line-clamp-2 text-sm leading-6 text-[#666666]">
                             {conversation.latestPreview}
                           </p>
+                          <div className="mt-3">
+                            <span className={`inline-flex rounded-full border px-3 py-1 text-xs font-semibold ${getStageSelectClassName(stage)}`}>
+                              {getStageDisplayLabel(stage)}
+                            </span>
+                          </div>
                         </div>
                       </div>
                     </button>
@@ -1027,20 +1056,20 @@ const peerName = getConversationPeerName(conversation, currentUser)
             </div>
           </aside>
 
-          <div className="flex min-h-[78vh] min-w-0 flex-col bg-[linear-gradient(180deg,rgba(255,253,249,0.96),rgba(250,244,235,0.96))]">
+          <div className="flex min-h-[78vh] min-w-0 flex-col bg-[linear-gradient(180deg,rgba(255,255,255,0.98),rgba(249,249,249,0.98))]">
             {isComposingNewMessage ? (
               <>
                 <div className="border-b border-[color:var(--color-stroke)] px-6 py-6 lg:px-8">
                   <div className="flex flex-wrap items-start gap-4">
                     <div className="flex-1">
-                      <p className="text-sm font-semibold uppercase tracking-[0.3em] text-gold">New Message</p>
+                      <p className="text-sm font-semibold uppercase tracking-[0.3em] text-[#111111]">New Message</p>
                       <div className="mt-3 flex flex-wrap items-center gap-3">
-                        <h2 className="font-display text-5xl leading-none text-ink">{getComposePeerName()}</h2>
-                        <span className="inline-flex rounded-full bg-olive px-4 py-2 text-xs font-semibold uppercase tracking-[0.18em] text-white">
+                        <h2 className="font-display text-5xl leading-none text-[#111111]">{getComposePeerName()}</h2>
+                        <span className="inline-flex rounded-full bg-[#111111] px-4 py-2 text-xs font-semibold uppercase tracking-[0.18em] text-white">
                           {currentStage}
                         </span>
                       </div>
-                      <p className="mt-4 max-w-2xl text-base leading-8 text-soft-ink">
+                      <p className="mt-4 max-w-2xl text-base leading-8 text-[#666666]">
                         Start the conversation naturally. Your shoot details stay attached to this message thread and can be updated only when needed.
                       </p>
                     </div>
@@ -1050,42 +1079,42 @@ const peerName = getConversationPeerName(conversation, currentUser)
 
                 <div className="flex-1 overflow-y-auto px-6 py-6 lg:px-8">
                   <div className="mx-auto max-w-4xl">
-                    <div className="rounded-[1.8rem] border border-[color:var(--color-stroke)] bg-white/78 p-4 shadow-[0_12px_30px_rgba(43,36,31,0.06)]">
+                    <div className="rounded-[1.8rem] border border-[#e3e3e3] bg-white p-4 shadow-[0_12px_30px_rgba(17,17,17,0.05)]">
                       <div className="flex flex-wrap items-center gap-3">
-                        <p className="text-xs font-semibold uppercase tracking-[0.22em] text-gold">Shoot Request Summary</p>
+                        <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[#111111]">Shoot Request Summary</p>
                       </div>
 
                       {buildSummaryItems(summaryDraft).length ? (
-                        <ul className="mt-4 space-y-3 text-sm text-soft-ink">
+                        <ul className="mt-4 space-y-3 text-sm text-[#666666]">
                           {buildSummaryItems(summaryDraft).map((item) => (
                             <li key={`${item.label}-${item.value}`} className="flex gap-3 leading-7">
-                              <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-olive" />
+                              <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#111111]" />
                               <span>
-                                <span className="font-semibold text-ink">{item.label}:</span> {item.value}
+                                <span className="font-semibold text-[#111111]">{item.label}:</span> {item.value}
                               </span>
                             </li>
                           ))}
                         </ul>
                       ) : (
-                        <p className="mt-4 text-sm leading-7 text-soft-ink">No shoot request summary saved yet.</p>
+                        <p className="mt-4 text-sm leading-7 text-[#666666]">No shoot request summary saved yet.</p>
                       )}
 
-                      <p className="mt-4 text-sm leading-7 text-soft-ink">
+                      <p className="mt-4 text-sm leading-7 text-[#666666]">
                         This summary stays empty until the photographer sends quotation details.
                       </p>
                     </div>
 
-                    <div className="mt-6 space-y-4 rounded-[2rem] bg-[#f5ead8]/40 p-4">
+                    <div className="mt-6 space-y-4 rounded-[2rem] bg-[#f7f7f7] p-4">
                       <div className="flex items-end gap-3">
                         <ConversationAvatar
                           src={getComposerPeerImage(composer, currentUser)}
                           alt={getComposerPeerName(composer, currentUser)}
                           initials={getInitials(getComposerPeerName(composer, currentUser))}
                           className="h-10 w-10"
-                          fallbackClassName="bg-[#efe6d8] text-ink"
+                          fallbackClassName="bg-[#111111] text-white"
                         />
-                        <div className="max-w-[34rem] rounded-[1.6rem] rounded-bl-md border border-[color:var(--color-stroke)] bg-white px-5 py-4 shadow-[0_12px_30px_rgba(43,36,31,0.06)]">
-                          <p className="text-sm leading-7 text-soft-ink">
+                        <div className="max-w-[34rem] rounded-[1.6rem] rounded-bl-md border border-[#e3e3e3] bg-white px-5 py-4 shadow-[0_12px_30px_rgba(17,17,17,0.05)]">
+                          <p className="text-sm leading-7 text-[#666666]">
                             Your first message will start the conversation here. Once sent, you can continue the thread just like a normal messaging page.
                           </p>
                         </div>
@@ -1096,8 +1125,8 @@ const peerName = getConversationPeerName(conversation, currentUser)
 
                 <div className="border-t border-[color:var(--color-stroke)] bg-white/84 px-6 py-5 lg:px-8">
                   <div className="mx-auto max-w-4xl space-y-4">
-                    <div className="rounded-[1.8rem] border border-[color:var(--color-stroke)] bg-[#fffdf9] p-4 shadow-[0_12px_30px_rgba(43,36,31,0.05)]">
-                        <p className="text-xs font-semibold uppercase tracking-[0.22em] text-gold">Smart message templates</p>
+                    <div className="rounded-[1.8rem] border border-[#e3e3e3] bg-white p-4 shadow-[0_12px_30px_rgba(17,17,17,0.05)]">
+                        <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[#111111]">Smart message templates</p>
                         <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                           {(currentUser.role === 'photographer' ? photographerMessageTemplates : messageTemplates).map((template) => (
                             <button
@@ -1106,12 +1135,12 @@ const peerName = getConversationPeerName(conversation, currentUser)
                               onClick={() => handleApplyTemplate(template)}
                               className={`rounded-[1.5rem] border px-4 py-4 text-left transition ${
                                 activeTemplateId === template.id
-                                  ? 'border-[#6a775d] bg-[#6a775d] text-white shadow-[0_16px_32px_rgba(84,98,77,0.18)]'
-                                  : 'border-[color:var(--color-stroke)] bg-white hover:bg-sand'
+                                  ? 'border-[#111111] bg-[#111111] text-white shadow-[0_16px_32px_rgba(17,17,17,0.14)]'
+                                  : 'border-[#e3e3e3] bg-white hover:bg-[#f7f7f7]'
                               }`}
                             >
-                              <p className={`text-sm font-semibold ${activeTemplateId === template.id ? 'text-white' : 'text-ink'}`}>{template.title}</p>
-                              <p className={`mt-2 line-clamp-3 text-sm leading-6 ${activeTemplateId === template.id ? 'text-[#f7f1e8]' : 'text-soft-ink'}`}>
+                              <p className={`text-sm font-semibold ${activeTemplateId === template.id ? 'text-white' : 'text-[#111111]'}`}>{template.title}</p>
+                              <p className={`mt-2 line-clamp-3 text-sm leading-6 ${activeTemplateId === template.id ? 'text-[#e7e7e7]' : 'text-[#666666]'}`}>
                                 {populateTemplate(template.text, {
                                   photographerName: composer.photographerName,
                                   clientName: composer.clientName,
@@ -1127,10 +1156,10 @@ const peerName = getConversationPeerName(conversation, currentUser)
                         </div>
                       </div>
 
-                    {quoteSuccessMessage ? <p className="rounded-2xl border border-[#c9d5c4] bg-[#f5faf3] px-4 py-3 text-sm font-semibold text-olive">{quoteSuccessMessage}</p> : null}
+                    {quoteSuccessMessage ? <p className="rounded-2xl border border-[#d9d9d9] bg-[#f7f7f7] px-4 py-3 text-sm font-semibold text-[#111111]">{quoteSuccessMessage}</p> : null}
 
                     <Field label="Message">
-                      <div className="rounded-[1.8rem] border border-[color:var(--color-stroke)] bg-white px-5 py-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.7)]">
+                      <div className="rounded-[1.8rem] border border-[#d9d9d9] bg-white px-5 py-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.7)]">
                         {selectedAttachments.length ? (
                           <div className="mb-4 flex flex-wrap gap-3">
                             {selectedAttachments.map((photoUrl) => (
@@ -1163,12 +1192,12 @@ const peerName = getConversationPeerName(conversation, currentUser)
                             onKeyDown={handleComposerKeyDown}
                             rows={4}
                             placeholder="Write your first message here."
-                            className="min-h-[9rem] w-full resize-none border-0 bg-transparent p-0 pr-14 text-base text-ink outline-none placeholder:text-soft-ink/70"
+                            className="min-h-[9rem] w-full resize-none border-0 bg-transparent p-0 pr-14 text-base text-[#111111] outline-none placeholder:text-[#8a8a8a]"
                           />
                           <button
                             type="button"
                             onClick={() => composeAttachmentInputRef.current?.click()}
-                            className="absolute bottom-0 right-0 flex h-11 w-11 items-center justify-center rounded-full border border-[color:var(--color-stroke)] bg-[#fffaf2] text-lg text-ink transition hover:bg-sand"
+                            className="absolute bottom-0 right-0 flex h-11 w-11 items-center justify-center rounded-full border border-[#d9d9d9] bg-[#111111] text-lg text-white transition hover:bg-black"
                             aria-label="Attach images"
                             title="Attach images"
                           >
@@ -1176,8 +1205,8 @@ const peerName = getConversationPeerName(conversation, currentUser)
                           </button>
                         </div>
                       </div>
-                      {attachmentUploadStatus ? <p className="mt-2 text-sm font-medium text-soft-ink">{attachmentUploadStatus}</p> : null}
-                      <p className="mt-2 text-xs leading-6 text-soft-ink">Press Enter to send. Use Shift+Enter for a new line.</p>
+                      {attachmentUploadStatus ? <p className="mt-2 text-sm font-medium text-[#666666]">{attachmentUploadStatus}</p> : null}
+                      <p className="mt-2 text-xs leading-6 text-[#666666]">Press Enter to send. Use Shift+Enter for a new line.</p>
                     </Field>
 
                     {composeError ? (
@@ -1199,7 +1228,7 @@ const peerName = getConversationPeerName(conversation, currentUser)
                         setSelectedAttachments([])
                         setAttachmentUploadStatus('')
                       }}
-                        className="rounded-full border border-[color:var(--color-stroke)] bg-white px-6 py-3 text-sm font-semibold text-ink transition hover:bg-sand"
+                        className="rounded-full border border-[#d9d9d9] bg-white px-6 py-3 text-sm font-semibold text-[#111111] transition hover:bg-[#f3f3f3]"
                       >
                         Cancel
                       </button>
@@ -1207,7 +1236,7 @@ const peerName = getConversationPeerName(conversation, currentUser)
                         type="button"
                         onClick={handleComposeSend}
                         disabled={isSending}
-                        className="rounded-full bg-olive px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#46523f] disabled:cursor-not-allowed disabled:opacity-60"
+                        className="rounded-full bg-[#111111] px-6 py-3 text-sm font-semibold text-white transition hover:bg-black disabled:cursor-not-allowed disabled:opacity-60"
                       >
                         {isSending ? 'Sending...' : 'Send Message'}
                       </button>
@@ -1216,347 +1245,230 @@ const peerName = getConversationPeerName(conversation, currentUser)
                 </div>
               </>
             ) : selectedConversation ? (
-              <>
-                <div className="border-b border-[color:var(--color-stroke)] bg-white/82 px-6 py-5 lg:px-8">
-                  <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
-                    <div className="flex items-center gap-4">
-                      <ConversationAvatar
-                        src={getConversationPeerImage(selectedConversation, currentUser, users)}
-                        alt={getConversationPeerName(selectedConversation, currentUser)}
-                        initials={getInitials(getConversationPeerName(selectedConversation, currentUser))}
-                        className="h-12 w-12"
-                        fallbackClassName="bg-[#efe6d8] text-ink"
-                      />
-                      <div className="flex flex-wrap items-center gap-3">
-                        <div>
-                        <p className="text-sm font-semibold uppercase tracking-[0.24em] text-gold">Conversation</p>
-                        <h2 className="mt-1 font-display text-4xl leading-none text-ink">{getConversationPeerName(selectedConversation, currentUser)}</h2>
+              <div className="grid min-h-[78vh] xl:grid-cols-[minmax(0,1fr)_18rem]">
+                <div className="flex min-w-0 flex-col">
+                  <div className="border-b border-[rgba(17,17,17,0.08)] bg-white px-6 py-4 lg:px-8">
+                    <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
+                      <div className="flex items-center gap-4">
+                        <ConversationAvatar
+                          src={getConversationPeerImage(selectedConversation, currentUser, users)}
+                          alt={getConversationPeerName(selectedConversation, currentUser)}
+                          initials={getInitials(getConversationPeerName(selectedConversation, currentUser))}
+                          className="h-14 w-14"
+                          fallbackClassName="bg-[#111111] text-white"
+                        />
+                        <div className="flex flex-wrap items-center gap-3">
+                          <div>
+                            <p className="text-sm font-semibold uppercase tracking-[0.3em] text-[#111111]">Conversation</p>
+                            <h2 className="mt-1 font-display text-[2.35rem] leading-none text-[#111111]">
+                              {getConversationPeerName(selectedConversation, currentUser)}
+                            </h2>
+                            <p className="mt-1 text-base text-[#6b6b6b]">
+                              {selectedConversation.details?.shootType || 'Photography shoot'}
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={handleDeleteConversation}
+                            className="rounded-full border border-[#d9d9d9] bg-[#fafafa] px-5 py-3 text-sm font-semibold text-[#111111] transition hover:bg-[#f1f1f1]"
+                          >
+                            Delete Conversation
+                          </button>
                         </div>
-                        <button
-                          type="button"
-                          onClick={handleDeleteConversation}
-                          className="rounded-full border border-[#e7c8c8] bg-[#fff7f7] px-4 py-2 text-sm font-semibold text-[#a34d4d] transition hover:bg-[#fff0f0]"
-                        >
-                          Delete Conversation
-                        </button>
                       </div>
-                    </div>
 
-                    <div className="flex flex-wrap items-start justify-end gap-3 xl:min-w-[18rem]">
-                      <div className="rounded-[1.2rem] border border-[color:var(--color-stroke)] bg-[#fffdf9] px-4 py-3 shadow-[0_8px_20px_rgba(43,36,31,0.05)]">
-                        <p className="text-[0.68rem] font-semibold uppercase tracking-[0.2em] text-gold">Status</p>
+                      <div className="rounded-[1.4rem] border border-[#e7e7e7] bg-white px-5 py-3 shadow-[0_10px_24px_rgba(17,17,17,0.04)]">
+                        <p className="text-xs font-semibold uppercase tracking-[0.24em] text-[#111111]">Status</p>
                         {currentUser.role === 'photographer' ? (
                           <div className="mt-2">
                             <select
                               value={currentStage}
                               onChange={(event) => handleStageSelectChange(event.target.value)}
-                              className={`w-full rounded-full border px-4 py-3 text-sm font-semibold outline-none transition focus:border-gold ${getStageSelectClassName(currentStage)}`}
+                              className={`w-full rounded-full border px-4 py-3 text-sm font-semibold outline-none transition ${getStageSelectClassName(currentStage)}`}
                             >
                               {REQUEST_STAGES.map((stage) => (
                                 <option key={stage} value={stage}>
-                                  Status: {stage}
+                                  Status: {getStageDisplayLabel(stage)}
                                 </option>
                               ))}
                             </select>
                           </div>
                         ) : (
-                          <p className={`mt-2 inline-flex rounded-full border px-4 py-2 text-sm font-semibold ${getStageSelectClassName(currentStage)}`}>
-                            Status: {currentStage}
+                          <p className={`mt-3 inline-flex rounded-full border px-4 py-2 text-sm font-semibold ${getStageSelectClassName(currentStage)}`}>
+                            Status: {getStageDisplayLabel(currentStage)}
                           </p>
                         )}
                       </div>
                     </div>
+
+                    {deleteStatus ? <p className="mt-4 text-sm font-semibold text-[#5a5a5a]">{deleteStatus}</p> : null}
+                    {quoteSuccessMessage ? <p className="mt-4 rounded-2xl border border-[#d9d9d9] bg-[#f8f8f8] px-4 py-3 text-sm font-semibold text-[#111111]">{quoteSuccessMessage}</p> : null}
                   </div>
 
-                  {deleteStatus ? <p className="mt-4 text-sm font-semibold text-[#8a4d36]">{deleteStatus}</p> : null}
-                  {quoteSuccessMessage ? <p className="mt-4 rounded-2xl border border-[#c9d5c4] bg-[#f5faf3] px-4 py-3 text-sm font-semibold text-olive">{quoteSuccessMessage}</p> : null}
+                  <div className="border-b border-[rgba(17,17,17,0.08)] bg-white px-6 py-3 lg:px-8">
+                    <div className="rounded-[1.55rem] border border-[#ececec] bg-white px-5 py-4">
+                      <div className="flex flex-wrap items-center justify-center gap-3">
+                        {REQUEST_STAGES.map((stage, index) => {
+                          const isActive = currentStage === stage
 
-                  <div className={`mt-4 rounded-[1.7rem] border p-5 ${getStageCardClassName(currentStage)}`}>
-                    {selectedBooking ? (
-                      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-                        <div>
-                          <p className={`text-xs font-semibold uppercase tracking-[0.22em] ${getStageTitleClassName(currentStage)}`}>Booking Status</p>
-                          <p className="mt-2 text-sm font-semibold text-ink">Status: {formatBookingStatus(selectedBooking.status)}</p>
-                          <p className="mt-2 text-sm text-soft-ink">Shoot Date: {selectedBooking.shootDate || 'Not provided'}</p>
-                          <p className="mt-2 text-sm text-soft-ink">Package: {selectedBooking.packageName || 'Custom quote'}</p>
-                          <p className="mt-2 text-sm text-soft-ink">Price: {formatCurrency(selectedBooking.finalPrice)}</p>
-                          <p className="mt-2 text-sm text-soft-ink">Location: {selectedBooking.location || 'Not provided'}</p>
-                        </div>
-                        <div className="flex flex-col gap-3">
-                          <Link
-                            to={`/booking-confirmation/${selectedBooking.id}`}
-                            className={`rounded-full px-5 py-3 text-center text-sm font-semibold transition ${getStagePrimaryButtonClassName(currentStage)}`}
-                          >
-                            View Booking Details
-                          </Link>
-                          {currentUser.role === 'photographer' && selectedBooking.status === 'confirmed' ? (
-                            <button
-                              type="button"
-                              onClick={handleCompleteBooking}
-                              className={`rounded-full border px-5 py-3 text-sm font-semibold transition ${getStageSecondaryButtonClassName(currentStage)}`}
-                            >
-                              Mark as Completed
-                            </button>
-                          ) : null}
-                          {selectedBooking.status !== 'completed' ? (
-                            <button
-                              type="button"
-                              onClick={handleCancelBooking}
-                              className={`rounded-full border px-5 py-3 text-sm font-semibold transition ${getStageSecondaryButtonClassName(currentStage)}`}
-                            >
-                              Cancel Booking
-                            </button>
-                          ) : null}
-                        </div>
-                      </div>
-                    ) : (
-                      <>
-                        <div className="flex flex-wrap items-center gap-3">
-                          <p className={`text-xs font-semibold uppercase tracking-[0.22em] ${getStageTitleClassName(currentStage)}`}>Shoot Request Summary</p>
-                          {currentUser.role === 'photographer' ? (
-                            <button
-                              type="button"
-                              onClick={() => setShowDetailsEditor((current) => !current)}
-                              className={`rounded-full border px-4 py-2 text-xs font-semibold uppercase tracking-[0.16em] transition ${getStageSecondaryButtonClassName(currentStage)}`}
-                            >
-                              {showDetailsEditor ? 'Hide summary' : 'Update details'}
-                            </button>
-                          ) : null}
-                        </div>
-
-                        {buildSummaryItems(summaryDraft).length ? (
-                          <ul className="mt-4 space-y-3 text-sm text-soft-ink">
-                            {buildSummaryItems(summaryDraft).map((item) => (
-                              <li key={`${item.label}-${item.value}`} className="flex gap-3 leading-7">
-                                <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-olive" />
-                                <span>
-                                  <span className="font-semibold text-ink">{item.label}:</span> {item.value}
-                                </span>
-                              </li>
-                            ))}
-                          </ul>
-                        ) : (
-                          <p className="mt-4 text-sm leading-7 text-soft-ink">No shoot request summary saved yet.</p>
-                        )}
-
-                        {showDetailsEditor && currentUser.role === 'photographer' ? (
-                          <>
-                            <div className="mt-5 grid gap-4 sm:grid-cols-2">
-                              <Field label="Shoot type">
-                                <input
-                                  type="text"
-                                  value={summaryDraft.shootType}
-                                  onChange={(event) => updateSummaryDraft('shootType', event.target.value)}
-                                  className={inputClassName}
-                                />
-                              </Field>
-                              <Field label="Location">
-                                <input
-                                  type="text"
-                                  value={summaryDraft.location}
-                                  onChange={(event) => updateSummaryDraft('location', event.target.value)}
-                                  className={inputClassName}
-                                />
-                              </Field>
-                              <Field label="Date">
-                                <input
-                                  type="text"
-                                  value={summaryDraft.date}
-                                  onChange={(event) => updateSummaryDraft('date', event.target.value)}
-                                  className={inputClassName}
-                                />
-                              </Field>
-                              <Field label="Time">
-                                <input
-                                  type="text"
-                                  value={summaryDraft.time}
-                                  onChange={(event) => updateSummaryDraft('time', event.target.value)}
-                                  className={inputClassName}
-                                />
-                              </Field>
-                              <Field label="Budget" className="sm:col-span-2">
-                                <input
-                                  type="text"
-                                  value={summaryDraft.budget}
-                                  onChange={(event) => updateSummaryDraft('budget', event.target.value)}
-                                  className={inputClassName}
-                                />
-                              </Field>
-                            </div>
-
-                            <Field label="Additional comments" className="mt-5">
-                              <textarea
-                                value={summaryDraft.extraRemarks}
-                                onChange={(event) => updateSummaryDraft('extraRemarks', event.target.value)}
-                                rows={4}
-                                placeholder="Add any extra comments for this request."
-                                className={`${messageInputClassName} min-h-[8rem] resize-y`}
-                              />
-                            </Field>
-
-                            {summaryStatus ? <p className="mt-4 text-sm font-semibold text-olive">{summaryStatus}</p> : null}
-
-                            <div className="mt-5 flex justify-end">
-                              <button
-                                type="button"
-                                onClick={handleSummaryUpdate}
-                                disabled={isUpdatingSummary}
-                                className={`rounded-full px-6 py-3 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-60 ${getStagePrimaryButtonClassName(currentStage)}`}
+                          return (
+                            <div key={stage} className="flex items-center gap-3">
+                              <span
+                                className={`rounded-full border px-5 py-2 text-sm font-semibold ${
+                                  isActive
+                                    ? getStageSelectClassName(stage)
+                                    : 'border-[#e3e3e3] bg-white text-[#4f4f4f]'
+                                }`}
                               >
-                                {isUpdatingSummary ? 'Updating...' : 'Update'}
-                              </button>
+                                {getStageDisplayLabel(stage)}
+                              </span>
+                              {index < REQUEST_STAGES.length - 1 ? <span className="text-[#8b8b8b]">→</span> : null}
                             </div>
-                          </>
-                        ) : null}
-                      </>
-                    )}
-                  </div>
-
-                </div>
-
-                <div className="min-h-0 flex-1 px-6 py-6 lg:px-8">
-                  <div className="mx-auto max-w-5xl">
-                    <div className="min-h-[42rem] max-h-[48rem] overflow-y-auto rounded-[2rem] border border-[color:var(--color-stroke)] bg-[radial-gradient(circle_at_top_left,rgba(236,226,208,0.42),transparent_32%),linear-gradient(180deg,rgba(255,250,244,0.88),rgba(248,240,230,0.92))] px-6 py-6 shadow-[inset_0_1px_0_rgba(255,255,255,0.6)] sm:px-7">
-                      <div className="space-y-4">
-                    {selectedConversation.messages.map((message) => (
-                      <div key={message.id} className={`flex ${message.sender === currentUser.role ? 'justify-end' : 'justify-start'}`}>
-                        <div className={`flex max-w-[52rem] items-end gap-3 ${message.sender === currentUser.role ? 'flex-row-reverse' : ''}`}>
-                          <ConversationAvatar
-                            src={message.sender === currentUser.role ? currentUser.profileImageUrl : getConversationPeerImage(selectedConversation, currentUser, users)}
-                            alt={message.sender === currentUser.role ? currentUser.name : getConversationPeerName(selectedConversation, currentUser)}
-                            initials={message.sender === currentUser.role ? 'You' : getInitials(getConversationPeerName(selectedConversation, currentUser))}
-                            className="h-10 w-10 shrink-0"
-                            fallbackClassName={message.sender === currentUser.role ? 'bg-olive text-white' : 'bg-[#efe6d8] text-ink'}
-                          />
-
-                          <div
-                            className={`rounded-[1.8rem] px-5 py-4 text-sm leading-7 shadow-[0_12px_30px_rgba(43,36,31,0.06)] ${
-                              message.sender === currentUser.role
-                                ? 'rounded-br-md bg-olive text-white'
-                                : 'rounded-bl-md border border-[color:var(--color-stroke)] bg-white text-ink'
-                            }`}
-                          >
-                            {message.kind === 'quote' ? (
-                              <QuoteMessageCard
-                                quote={message.quote}
-                                text={message.text}
-                                isOwnMessage={message.sender === currentUser.role}
-                                canRespond={
-                                  currentUser.role === 'client' &&
-                                  selectedConversation.details?.pendingQuote?.quoteId === message.quote?.quoteId &&
-                                  selectedConversation.details?.pendingQuote?.status === 'pending' &&
-                                  !selectedBooking
-                                }
-                                isResponding={isRespondingToQuote}
-                                onAccept={() => handleQuoteResponse('accepted')}
-                                onReject={() => handleQuoteResponse('rejected')}
-                              />
-                            ) : message.kind === 'quote-response' ? (
-                              <QuoteResponseCard
-                                status={message.quoteResponse?.status}
-                                isOwnMessage={message.sender === currentUser.role}
-                              />
-                            ) : (
-                              <>
-                                <p>{message.text}</p>
-                                {message.stylePhotoUrls?.length ? (
-                                  <div className="mt-4 grid gap-3 sm:grid-cols-3">
-                                    {message.stylePhotoUrls.map((photoUrl) => (
-                                      <img
-                                        key={photoUrl}
-                                        src={photoUrl}
-                                        alt="Style sample shared in conversation"
-                                        className="h-28 w-full rounded-[1rem] object-cover"
-                                      />
-                                    ))}
-                                  </div>
-                                ) : null}
-                              </>
-                            )}
-                            <p className={`mt-2 text-[0.68rem] font-semibold uppercase tracking-[0.16em] ${message.sender === currentUser.role ? 'text-[#e7ddd0]' : 'text-soft-ink'}`}>
-                              {formatDateTime(message.sentAt)}
-                            </p>
-                          </div>
-                        </div>
-                      </div>
-                    ))}
+                          )
+                        })}
                       </div>
                     </div>
                   </div>
-                </div>
 
-                <div className="border-t border-[color:var(--color-stroke)] bg-white/84 px-6 py-5 lg:px-8">
-                  <div className="mx-auto max-w-4xl">
-                    {currentUser.role === 'photographer' ? (
-                      <div className="mb-4 flex items-center justify-between gap-4 rounded-[1.4rem] border border-[color:var(--color-stroke)] bg-[#fffdf9] px-4 py-3">
-                        <div>
-                          <p className="text-xs font-semibold uppercase tracking-[0.22em] text-gold">Send mode</p>
-                          <p className="mt-1 text-sm text-soft-ink">Switch between a normal reply and a quote.</p>
-                        </div>
-                        <select
-                          value={replyMode}
-                          onChange={(event) => {
-                            setReplyMode(event.target.value)
-                            setComposeError('')
-                          }}
-                          className="rounded-full border border-[color:var(--color-stroke)] bg-white px-4 py-3 text-sm font-semibold text-ink outline-none transition focus:border-gold"
-                        >
-                          <option value="message">Message</option>
-                          <option value="quote">Quote</option>
-                        </select>
+                  <div className="min-h-0 flex-1 bg-[#fbfbfb] px-6 py-6 lg:px-8">
+                    <div className="min-h-[32rem] rounded-[2rem] border border-[#ececec] bg-white px-6 py-6 sm:px-7">
+                      <div className="space-y-6">
+                        {selectedConversation.messages.map((message) => (
+                          <div key={message.id} className={`flex ${message.sender === currentUser.role ? 'justify-end' : 'justify-start'}`}>
+                            <div className={`flex max-w-[52rem] items-end gap-4 ${message.sender === currentUser.role ? 'flex-row-reverse' : ''}`}>
+                              <ConversationAvatar
+                                src={message.sender === currentUser.role ? currentUser.profileImageUrl : getConversationPeerImage(selectedConversation, currentUser, users)}
+                                alt={message.sender === currentUser.role ? currentUser.name : getConversationPeerName(selectedConversation, currentUser)}
+                                initials={message.sender === currentUser.role ? 'You' : getInitials(getConversationPeerName(selectedConversation, currentUser))}
+                                className="h-10 w-10 shrink-0"
+                                fallbackClassName={message.sender === currentUser.role ? 'bg-[#111111] text-white' : 'bg-[#111111] text-white'}
+                              />
+
+                              <div
+                                className={`rounded-[1.8rem] px-6 py-5 text-sm leading-7 shadow-[0_10px_24px_rgba(17,17,17,0.05)] ${
+                                  message.sender === currentUser.role
+                                    ? 'rounded-br-md bg-[#111111] text-white'
+                                    : 'rounded-bl-md border border-[#ededed] bg-white text-[#111111]'
+                                }`}
+                              >
+                                {message.kind === 'quote' ? (
+                                  <QuoteMessageCard
+                                    quote={message.quote}
+                                    text={message.text}
+                                    isOwnMessage={message.sender === currentUser.role}
+                                    canRespond={
+                                      currentUser.role === 'client' &&
+                                      selectedConversation.details?.pendingQuote?.quoteId === message.quote?.quoteId &&
+                                      selectedConversation.details?.pendingQuote?.status === 'pending' &&
+                                      !selectedBooking
+                                    }
+                                    isResponding={isRespondingToQuote}
+                                    onAccept={() => handleQuoteResponse('accepted')}
+                                    onReject={() => handleQuoteResponse('rejected')}
+                                  />
+                                ) : message.kind === 'quote-response' ? (
+                                  <QuoteResponseCard
+                                    status={message.quoteResponse?.status}
+                                    isOwnMessage={message.sender === currentUser.role}
+                                  />
+                                ) : (
+                                  <>
+                                    <p>{message.text}</p>
+                                    {message.stylePhotoUrls?.length ? (
+                                      <div className="mt-4 grid gap-3 sm:grid-cols-3">
+                                        {message.stylePhotoUrls.map((photoUrl) => (
+                                          <img
+                                            key={photoUrl}
+                                            src={photoUrl}
+                                            alt="Style sample shared in conversation"
+                                            className="h-28 w-full rounded-[1rem] object-cover"
+                                          />
+                                        ))}
+                                      </div>
+                                    ) : null}
+                                  </>
+                                )}
+                                <p className={`mt-3 text-[0.68rem] font-semibold uppercase tracking-[0.16em] ${message.sender === currentUser.role ? 'text-[#dddddd]' : 'text-[#7a7a7a]'}`}>
+                                  {formatThreadTimestamp(message.sentAt)}
+                                </p>
+                              </div>
+                            </div>
+                          </div>
+                        ))}
                       </div>
-                    ) : null}
+                    </div>
+                  </div>
 
-                    {replyMode === 'quote' && currentUser.role === 'photographer' ? (
-                      <div className="mb-4 rounded-[1.8rem] border border-[color:var(--color-stroke)] bg-[#fffdf9] p-5 shadow-[0_12px_30px_rgba(43,36,31,0.05)]">
-                        <p className="text-xs font-semibold uppercase tracking-[0.22em] text-gold">Quote Template</p>
-                        <div className="mt-4 grid gap-4 sm:grid-cols-2">
-                          <Field label="Quote title">
-                            <input value={quoteDraft.packageName} onChange={(event) => updateQuoteDraft('packageName', event.target.value)} placeholder="Graduation Shoot" className={inputClassName} />
-                          </Field>
-                          <Field label="Quote price">
-                            <input value={quoteDraft.packagePrice} onChange={(event) => updateQuoteDraft('packagePrice', event.target.value)} placeholder="S$280" className={inputClassName} />
-                          </Field>
-                          <Field label="Shoot type">
-                            <input value={quoteDraft.shootType} onChange={(event) => updateQuoteDraft('shootType', event.target.value)} placeholder="Graduation" className={inputClassName} />
-                          </Field>
-                          <Field label="Location">
-                            <input value={quoteDraft.location} onChange={(event) => updateQuoteDraft('location', event.target.value)} placeholder="NUS" className={inputClassName} />
-                          </Field>
-                          <Field label="Date">
-                            <input value={quoteDraft.date} onChange={(event) => updateQuoteDraft('date', event.target.value)} placeholder="20 Jun 2026" className={inputClassName} />
-                          </Field>
-                          <Field label="Time">
-                            <input value={quoteDraft.time} onChange={(event) => updateQuoteDraft('time', event.target.value)} placeholder="2:00 PM" className={inputClassName} />
-                          </Field>
-                          <Field label="Duration">
-                            <input value={quoteDraft.estimatedDuration} onChange={(event) => updateQuoteDraft('estimatedDuration', event.target.value)} placeholder="2 hours" className={inputClassName} />
-                          </Field>
-                          <Field label="No. of photographers">
-                            <input value={quoteDraft.numberOfPhotographers} onChange={(event) => updateQuoteDraft('numberOfPhotographers', event.target.value)} placeholder="1" className={inputClassName} />
-                          </Field>
-                          <Field label="Deposit" className="sm:col-span-2">
-                            <input value={quoteDraft.depositAmount} onChange={(event) => updateQuoteDraft('depositAmount', event.target.value)} placeholder="S$100 or 30%" className={inputClassName} />
-                          </Field>
-                          <Field label="Deliverables" className="sm:col-span-2">
-                            <input value={quoteDraft.deliverables} onChange={(event) => updateQuoteDraft('deliverables', event.target.value)} placeholder="40 edited photos, online gallery" className={inputClassName} />
+                  <div className="border-t border-[rgba(17,17,17,0.08)] bg-white px-6 py-5 lg:px-8">
+                    <div className="mx-auto max-w-5xl">
+                      {currentUser.role === 'photographer' ? (
+                        <div className="mb-4 flex items-center justify-between gap-4 rounded-[1.4rem] border border-[#ececec] bg-[#fcfcfc] px-4 py-3">
+                          <div>
+                            <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[#111111]">Send mode</p>
+                            <p className="mt-1 text-sm text-[#6b6b6b]">Switch between a normal reply and a quote.</p>
+                          </div>
+                          <select
+                            value={replyMode}
+                            onChange={(event) => {
+                              setReplyMode(event.target.value)
+                              setComposeError('')
+                            }}
+                            className="rounded-full border border-[#d9d9d9] bg-white px-4 py-3 text-sm font-semibold text-[#111111] outline-none transition"
+                          >
+                            <option value="message">Message</option>
+                            <option value="quote">Quote</option>
+                          </select>
+                        </div>
+                      ) : null}
+
+                      {replyMode === 'quote' && currentUser.role === 'photographer' ? (
+                        <div className="mb-4 rounded-[1.8rem] border border-[#ececec] bg-[#fcfcfc] p-5 shadow-[0_12px_30px_rgba(17,17,17,0.04)]">
+                          <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[#111111]">Quote Template</p>
+                          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                            <Field label="Quote title">
+                              <input value={quoteDraft.packageName} onChange={(event) => updateQuoteDraft('packageName', event.target.value)} placeholder="Graduation Shoot" className={inputClassName} />
+                            </Field>
+                            <Field label="Quote price">
+                              <input value={quoteDraft.packagePrice} onChange={(event) => updateQuoteDraft('packagePrice', event.target.value)} placeholder="S$280" className={inputClassName} />
+                            </Field>
+                            <Field label="Shoot type">
+                              <input value={quoteDraft.shootType} onChange={(event) => updateQuoteDraft('shootType', event.target.value)} placeholder="Graduation" className={inputClassName} />
+                            </Field>
+                            <Field label="Location">
+                              <input value={quoteDraft.location} onChange={(event) => updateQuoteDraft('location', event.target.value)} placeholder="NUS" className={inputClassName} />
+                            </Field>
+                            <Field label="Date">
+                              <input value={quoteDraft.date} onChange={(event) => updateQuoteDraft('date', event.target.value)} placeholder="20 Jun 2026" className={inputClassName} />
+                            </Field>
+                            <Field label="Time">
+                              <input value={quoteDraft.time} onChange={(event) => updateQuoteDraft('time', event.target.value)} placeholder="2:00 PM" className={inputClassName} />
+                            </Field>
+                            <Field label="Duration">
+                              <input value={quoteDraft.estimatedDuration} onChange={(event) => updateQuoteDraft('estimatedDuration', event.target.value)} placeholder="2 hours" className={inputClassName} />
+                            </Field>
+                            <Field label="No. of photographers">
+                              <input value={quoteDraft.numberOfPhotographers} onChange={(event) => updateQuoteDraft('numberOfPhotographers', event.target.value)} placeholder="1" className={inputClassName} />
+                            </Field>
+                            <Field label="Deposit" className="sm:col-span-2">
+                              <input value={quoteDraft.depositAmount} onChange={(event) => updateQuoteDraft('depositAmount', event.target.value)} placeholder="S$100 or 30%" className={inputClassName} />
+                            </Field>
+                            <Field label="Deliverables" className="sm:col-span-2">
+                              <input value={quoteDraft.deliverables} onChange={(event) => updateQuoteDraft('deliverables', event.target.value)} placeholder="40 edited photos, online gallery" className={inputClassName} />
+                            </Field>
+                          </div>
+                          <Field label="Quote note" className="mt-4">
+                            <textarea
+                              value={quoteDraft.note}
+                              onChange={(event) => updateQuoteDraft('note', event.target.value)}
+                              placeholder="Hi, thanks for the details. Here is my quote for your shoot."
+                              rows={4}
+                              className={`${messageInputClassName} min-h-[8rem] resize-y`}
+                            />
                           </Field>
                         </div>
-                        <Field label="Quote note" className="mt-4">
-                          <textarea
-                            value={quoteDraft.note}
-                            onChange={(event) => updateQuoteDraft('note', event.target.value)}
-                            placeholder="Hi, thanks for the details. Here is my quote for your shoot."
-                            rows={4}
-                            className={`${messageInputClassName} min-h-[8rem] resize-y`}
-                          />
-                        </Field>
-                      </div>
-                    ) : null}
+                      ) : null}
 
-                    <div className="flex items-end gap-4">
-                    <div className="flex-1">
-                      <div className="rounded-[1.8rem] border border-[color:var(--color-stroke)] bg-white px-5 py-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.7)]">
+                      <div className="rounded-[1.8rem] border border-[#e7e7e7] bg-white px-5 py-4 shadow-[0_10px_24px_rgba(17,17,17,0.04)]">
                         {selectedAttachments.length ? (
                           <div className="mb-4 flex flex-wrap gap-3">
                             {selectedAttachments.map((photoUrl) => (
@@ -1565,7 +1477,7 @@ const peerName = getConversationPeerName(conversation, currentUser)
                                 <button
                                   type="button"
                                   onClick={() => removeAttachment(photoUrl)}
-                                  className="absolute -right-2 -top-2 flex h-6 w-6 items-center justify-center rounded-full bg-[#2B2723] text-xs font-semibold text-white shadow"
+                                  className="absolute -right-2 -top-2 flex h-6 w-6 items-center justify-center rounded-full bg-[#111111] text-xs font-semibold text-white shadow"
                                   aria-label="Remove attached image"
                                 >
                                   ×
@@ -1582,47 +1494,102 @@ const peerName = getConversationPeerName(conversation, currentUser)
                           onChange={handleAttachmentUpload}
                           className="hidden"
                         />
-                        <div className="relative">
-                          <textarea
-                            value={replyText}
-                            onChange={(event) => setReplyText(event.target.value)}
-                            onKeyDown={handleReplyKeyDown}
-                            placeholder={replyMode === 'quote' ? 'Quote mode is active above.' : 'Write your reply here.'}
-                            rows={3}
-                            className="min-h-[7.5rem] w-full resize-none border-0 bg-transparent p-0 pr-14 text-base text-ink outline-none placeholder:text-soft-ink/70"
-                            disabled={replyMode === 'quote'}
-                          />
+                        <div className="flex items-end gap-4">
                           <button
                             type="button"
                             onClick={() => replyAttachmentInputRef.current?.click()}
-                            className="absolute bottom-0 right-0 flex h-11 w-11 items-center justify-center rounded-full border border-[color:var(--color-stroke)] bg-[#fffaf2] text-lg text-ink transition hover:bg-sand"
+                            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[#dddddd] bg-white text-lg text-[#111111] transition hover:bg-[#f5f5f5]"
                             aria-label="Attach images"
                             title="Attach images"
                             disabled={replyMode === 'quote'}
                           >
                             📎
                           </button>
+                          <textarea
+                            value={replyText}
+                            onChange={(event) => setReplyText(event.target.value)}
+                            onKeyDown={handleReplyKeyDown}
+                            placeholder={replyMode === 'quote' ? 'Quote mode is active above.' : 'Type a message...'}
+                            rows={2}
+                            className="min-h-[5rem] w-full resize-none border-0 bg-transparent p-0 text-base text-[#111111] outline-none placeholder:text-[#8d8d8d]"
+                            disabled={replyMode === 'quote'}
+                          />
+                          <button
+                            type="button"
+                            onClick={handleReplySend}
+                            disabled={isReplying}
+                            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#111111] text-white transition hover:bg-black disabled:cursor-not-allowed disabled:opacity-60"
+                            aria-label={replyMode === 'quote' ? 'Send quote' : 'Send message'}
+                          >
+                            <SendIcon />
+                          </button>
                         </div>
                       </div>
-                      {attachmentUploadStatus ? <p className="mt-2 text-sm font-medium text-soft-ink">{attachmentUploadStatus}</p> : null}
-                      <p className="mt-2 text-xs leading-6 text-soft-ink">
+                      {attachmentUploadStatus ? <p className="mt-2 text-sm font-medium text-[#6b6b6b]">{attachmentUploadStatus}</p> : null}
+                      <p className="mt-2 text-xs leading-6 text-[#7a7a7a]">
                         {replyMode === 'quote'
                           ? 'Send the quote to let the client accept or reject it.'
                           : 'Press Enter to send. Use Shift+Enter for a new line.'}
                       </p>
+                      {composeError ? (
+                        <p className="mt-3 rounded-2xl border border-[#dddddd] bg-[#f8f8f8] px-4 py-3 text-sm text-[#111111]">
+                          {composeError}
+                        </p>
+                      ) : null}
                     </div>
-                    <button
-                      type="button"
-                      onClick={handleReplySend}
-                      disabled={isReplying}
-                      className="rounded-full bg-olive px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#46523f] disabled:cursor-not-allowed disabled:opacity-60"
-                    >
-                      {isReplying ? 'Sending...' : replyMode === 'quote' ? 'Send Quote' : 'Send'}
-                    </button>
-                  </div>
                   </div>
                 </div>
-              </>
+
+                <aside className="border-t border-[rgba(17,17,17,0.08)] bg-[#fcfcfc] px-5 py-5 xl:border-l xl:border-t-0">
+                  <div className="rounded-[2rem] border border-[#ececec] bg-white p-5 shadow-[0_10px_24px_rgba(17,17,17,0.04)]">
+                    <p className="text-sm font-semibold uppercase tracking-[0.24em] text-[#111111]">Status</p>
+                    <div className="mt-4">
+                      <span className={`inline-flex rounded-full border px-4 py-2 text-sm font-semibold ${getStageSelectClassName(currentStage)}`}>
+                        Status: {getStageDisplayLabel(currentStage)}
+                      </span>
+                    </div>
+
+                    <div className="mt-6 space-y-5">
+                      {buildSidebarDetails(selectedConversation, selectedBooking).map((item) => (
+                        <div key={item.label} className="border-b border-[#f0f0f0] pb-4 last:border-b-0 last:pb-0">
+                          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#7a7a7a]">{item.label}</p>
+                          <p className="mt-2 text-base leading-7 text-[#111111]">{item.value}</p>
+                        </div>
+                      ))}
+                    </div>
+
+                    <p className="mt-6 text-sm leading-7 text-[#6b6b6b]">
+                      {selectedBooking
+                        ? 'Booking is in progress. Use this thread to keep coordinating the shoot details.'
+                        : 'The photographer will review your request and continue the conversation here.'}
+                    </p>
+
+                    {currentUser.role === 'photographer' ? (
+                      <div className="mt-5 flex justify-end">
+                        <button
+                          type="button"
+                          onClick={() => navigate(`/photoshoot-prep/${selectedConversation.id}`)}
+                          className="rounded-full border border-[#d7c4fb] bg-[#faf7ff] px-5 py-3 text-sm font-semibold text-[#6d28d9] transition hover:bg-[#f3ebff]"
+                        >
+                          Photoshoot prep
+                        </button>
+                      </div>
+                    ) : null}
+
+                    {currentUser.role === 'client' && selectedBooking ? (
+                      <div className="mt-5 flex justify-end">
+                        <button
+                          type="button"
+                          onClick={() => navigate(`/booking-confirmation/${selectedBooking.id}`)}
+                          className="rounded-full bg-[#111111] px-5 py-3 text-sm font-semibold text-white transition hover:bg-black"
+                        >
+                          View booking
+                        </button>
+                      </div>
+                    ) : null}
+                  </div>
+                </aside>
+              </div>
             ) : (
               <div className="flex h-full min-h-[24rem] items-center justify-center p-8">
                 <EmptyState
@@ -1638,50 +1605,6 @@ const peerName = getConversationPeerName(conversation, currentUser)
         </div>
       </section>
 
-      {currentUser?.role === 'client' && selectedConversation ? (
-        <section className="mt-6 rounded-[2.1rem] border border-[color:var(--color-stroke)] bg-white/82 p-6 shadow-[0_18px_50px_rgba(73,56,37,0.08)] lg:px-8">
-          <p className="text-sm font-semibold uppercase tracking-[0.26em] text-gold">Client Stage Progress</p>
-          <div className="mt-5 grid gap-4 lg:grid-cols-3">
-            {REQUEST_STAGES.map((stage, index) => {
-              const isActive = currentStage === stage
-              const isComplete = REQUEST_STAGES.indexOf(currentStage) > index
-
-              return (
-                <div key={stage} className="relative pt-5">
-                  {isActive ? (
-                    <div className="absolute left-1/2 top-0 h-0 w-0 -translate-x-1/2 border-l-[10px] border-r-[10px] border-t-0 border-b-[14px] border-l-transparent border-r-transparent border-b-[#2B2723]" />
-                  ) : null}
-                  <div
-                    className={`rounded-[1.7rem] border p-5 transition ${
-                      isActive
-                        ? `${getStageSelectClassName(stage)} shadow-[0_16px_36px_rgba(43,39,35,0.1)]`
-                        : isComplete
-                          ? 'border-[#c9d5c4] bg-[#f5faf3] text-olive'
-                          : 'border-[color:var(--color-stroke)] bg-[#fffdf9] text-soft-ink'
-                    }`}
-                  >
-                    <div className="flex items-center gap-3">
-                      <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white/85 text-sm font-bold text-current">
-                        {index + 1}
-                      </span>
-                      <div>
-                        <p className="text-sm font-semibold uppercase tracking-[0.16em]">{stage}</p>
-                        <p className="mt-1 text-sm leading-6">
-                          {stage === 'Quoting'
-                            ? 'Receive and review the photographer quote.'
-                            : stage === 'Shoot Prep'
-                              ? 'Booking is confirmed and shoot planning is ongoing.'
-                              : 'The shoot is complete and the project is wrapped up.'}
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              )
-            })}
-          </div>
-        </section>
-      ) : null}
     </div>
   )
 }
@@ -1942,8 +1865,8 @@ function formatQuoteDeliverables(value) {
 function QuoteMessageCard({ quote, text, isOwnMessage, canRespond, isResponding, onAccept, onReject }) {
   const quoteClassName = isOwnMessage
     ? 'border border-white/20 bg-white/12 text-white'
-    : 'border border-[#f1d7a5] bg-[#fff8ec] text-[#6f4c12]'
-  const secondaryTextClassName = isOwnMessage ? 'text-[#f5eadf]' : 'text-[#8b6c32]'
+    : 'border border-[#e8e8e8] bg-[#fafafa] text-[#111111]'
+  const secondaryTextClassName = isOwnMessage ? 'text-[#f5eadf]' : 'text-[#5f5f5f]'
 
   return (
     <div>
@@ -1967,7 +1890,7 @@ function QuoteMessageCard({ quote, text, isOwnMessage, canRespond, isResponding,
             type="button"
             onClick={onAccept}
             disabled={isResponding}
-            className="rounded-full bg-[#f2a93b] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#de9525] disabled:cursor-not-allowed disabled:opacity-60"
+            className="rounded-full bg-[#111111] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-black disabled:cursor-not-allowed disabled:opacity-60"
           >
             {isResponding ? 'Updating...' : 'Accept'}
           </button>
@@ -1975,7 +1898,7 @@ function QuoteMessageCard({ quote, text, isOwnMessage, canRespond, isResponding,
             type="button"
             onClick={onReject}
             disabled={isResponding}
-            className="rounded-full border border-[#e7c8c8] bg-white px-5 py-2.5 text-sm font-semibold text-[#a34d4d] transition hover:bg-[#fff7f7] disabled:cursor-not-allowed disabled:opacity-60"
+            className="rounded-full border border-[#d9d9d9] bg-white px-5 py-2.5 text-sm font-semibold text-[#111111] transition hover:bg-[#f5f5f5] disabled:cursor-not-allowed disabled:opacity-60"
           >
             Reject
           </button>
@@ -1993,7 +1916,7 @@ function QuoteResponseCard({ status, isOwnMessage }) {
   const accepted = status === 'accepted'
 
   return (
-    <div className={`rounded-[1.3rem] border px-4 py-3 ${isOwnMessage ? 'border-white/20 bg-white/12 text-white' : accepted ? 'border-[#bfe4c9] bg-[#eefaf1] text-[#18733b]' : 'border-[#eed4d4] bg-[#fff5f5] text-[#9f4f4f]'}`}>
+    <div className={`rounded-[1.3rem] border px-4 py-3 ${isOwnMessage ? 'border-white/20 bg-white/12 text-white' : 'border-[#e8e8e8] bg-[#fafafa] text-[#111111]'}`}>
       <p className="text-sm font-semibold">
         {accepted ? 'Quotation accepted. Shoot Prep is now active.' : 'Quotation rejected. The chat stays in Quoting.'}
       </p>
@@ -2079,14 +2002,14 @@ function ConversationAvatar({ src, alt, initials, className, fallbackClassName }
 function Field({ label, children, className = '' }) {
   return (
     <label className={`block ${className}`}>
-      <span className="mb-2 block text-sm font-semibold text-soft-ink">{label}</span>
+      <span className="mb-2 block text-sm font-semibold text-[#111111]">{label}</span>
       {children}
     </label>
   )
 }
 
 function EmptyState({ text }) {
-  return <p className="rounded-[1.5rem] bg-sand/60 px-5 py-4 text-sm leading-7 text-soft-ink">{text}</p>
+  return <p className="rounded-[1.5rem] border border-[#e3e3e3] bg-[#f7f7f7] px-5 py-4 text-sm leading-7 text-[#666666]">{text}</p>
 }
 
 function formatDateTime(value) {
@@ -2115,25 +2038,95 @@ function formatBookingStatus(status) {
 }
 
 function formatCurrency(value) {
-  const amount = Number(value || 0)
+  const amount = Number(String(value ?? '').replace(/[^0-9.]/g, ''))
+
+  if (!Number.isFinite(amount) || amount <= 0) {
+    return 'To be confirmed'
+  }
+
   return `S$ ${amount.toLocaleString()}`
 }
 
+function buildSidebarDetails(conversation, booking) {
+  const pendingQuote = conversation?.details?.pendingQuote || null
+
+  if (booking) {
+    return [
+      { label: 'Event', value: booking.shootType || 'Photography shoot' },
+      { label: 'Date', value: booking.shootDate || 'To be confirmed' },
+      { label: 'Location', value: booking.location || 'To be confirmed' },
+      { label: 'Budget', value: formatCurrency(booking.finalPrice) },
+      { label: 'Package', value: booking.packageName || 'Custom quote' },
+      { label: 'Quote Status', value: formatBookingStatus(booking.status) },
+    ]
+  }
+
+  return [
+    { label: 'Event', value: conversation?.details?.shootType || 'Photography shoot' },
+    { label: 'Date', value: conversation?.details?.date || 'Flexible' },
+    { label: 'Location', value: conversation?.details?.location || 'To be confirmed' },
+    { label: 'Budget', value: conversation?.details?.budget || pendingQuote?.packagePrice || 'To be confirmed' },
+    { label: 'Package', value: pendingQuote?.packageName || conversation?.details?.packageName || 'Not selected yet' },
+    {
+      label: 'Quote Status',
+      value:
+        pendingQuote?.status === 'accepted'
+          ? 'Accepted'
+          : pendingQuote?.status === 'rejected'
+            ? 'Rejected'
+            : pendingQuote?.status === 'pending'
+              ? 'Waiting for photographer quote'
+              : 'No quote sent yet',
+    },
+  ]
+}
+
+function formatThreadTimestamp(value) {
+  if (!value) {
+    return 'Now'
+  }
+
+  return new Date(value).toLocaleString('en-SG', {
+    day: '2-digit',
+    month: 'short',
+    hour: 'numeric',
+    minute: '2-digit',
+  }).toUpperCase()
+}
+
+function SearchIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-5 w-5 text-[#7a7a7a]" aria-hidden="true">
+      <circle cx="11" cy="11" r="6.5" />
+      <path d="m16 16 4.5 4.5" />
+    </svg>
+  )
+}
+
+function SendIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-5 w-5" aria-hidden="true">
+      <path d="M21 3 10 14" />
+      <path d="m21 3-7 18-4-7-7-4 18-7Z" />
+    </svg>
+  )
+}
+
 const inputClassName =
-  'w-full rounded-[1.2rem] border border-[color:var(--color-stroke)] bg-[#fffdf9] px-4 py-3 text-sm text-ink outline-none transition focus:border-gold'
+  'w-full rounded-[1.2rem] border border-[#d9d9d9] bg-white px-4 py-3 text-sm text-[#111111] outline-none transition focus:border-[#111111]'
 
 const messageInputClassName =
-  'w-full rounded-[1.8rem] border border-[color:var(--color-stroke)] bg-[#fffdf9] px-5 py-4 text-sm text-ink outline-none transition focus:border-gold'
+  'w-full rounded-[1.8rem] border border-[#d9d9d9] bg-white px-5 py-4 text-sm text-[#111111] outline-none transition focus:border-[#111111]'
 
 function AccessMessage({ title, description, primaryHref, primaryLabel, secondaryHref, secondaryLabel }) {
   return (
     <div className="mx-auto max-w-4xl px-6 py-16 lg:px-10">
-      <div className="rounded-[2.3rem] border border-[color:var(--color-stroke)] bg-white/78 p-8 text-center shadow-[0_20px_60px_rgba(73,56,37,0.08)] sm:p-10">
-        <h1 className="font-display text-5xl leading-none text-ink">{title}</h1>
-        <p className="mt-5 text-base leading-8 text-soft-ink">{description}</p>
+      <div className="rounded-[2.3rem] border border-[#e3e3e3] bg-white p-8 text-center shadow-[0_20px_60px_rgba(17,17,17,0.06)] sm:p-10">
+        <h1 className="font-display text-5xl leading-none text-[#111111]">{title}</h1>
+        <p className="mt-5 text-base leading-8 text-[#666666]">{description}</p>
         <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
-          <Link to={primaryHref} className="rounded-full bg-olive px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#46523f]">{primaryLabel}</Link>
-          {secondaryHref ? <Link to={secondaryHref} className="rounded-full border border-[color:var(--color-stroke)] bg-white px-6 py-3 text-sm font-semibold text-ink transition hover:bg-sand">{secondaryLabel}</Link> : null}
+          <Link to={primaryHref} className="rounded-full bg-[#111111] px-6 py-3 text-sm font-semibold text-white transition hover:bg-black">{primaryLabel}</Link>
+          {secondaryHref ? <Link to={secondaryHref} className="rounded-full border border-[#d9d9d9] bg-white px-6 py-3 text-sm font-semibold text-[#111111] transition hover:bg-[#f3f3f3]">{secondaryLabel}</Link> : null}
         </div>
       </div>
     </div>

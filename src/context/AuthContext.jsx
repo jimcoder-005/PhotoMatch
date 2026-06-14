@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react'
-import { deleteAppUsers, fetchAppUsers, upsertAppUsers } from '../lib/appUsers'
+import { fetchAppUsers, findLegacyLoginUser, repairAppUserIdentity, upsertAppUsers } from '../lib/appUsers'
 import {
   buildPhotographerPublicProfileRecord,
   fetchPhotographerPublicProfile,
@@ -505,6 +505,48 @@ function buildRecoveredAppUserFromAuth(authUser, remotePublicProfile, roleOverri
   return mergePhotographerProfileIntoUser(baseUser, remotePublicProfile)
 }
 
+function repairExistingUserIdentity(existingUser, authUser, remotePublicProfile = null) {
+  if (!existingUser || !authUser?.id) {
+    return existingUser
+  }
+
+  const metadata = authUser.user_metadata || {}
+  const normalizedEmail = (authUser.email || existingUser.email || '').trim().toLowerCase()
+  const nextUser = {
+    ...existingUser,
+    id: authUser.id,
+    email: normalizedEmail,
+    name: metadata.name || existingUser.name || authUser.email?.split('@')[0] || '',
+    phone: metadata.phone || existingUser.phone || '',
+    createdAt: existingUser.createdAt || authUser.created_at || new Date().toISOString(),
+  }
+
+  if (existingUser.role !== 'photographer') {
+    return nextUser
+  }
+
+  return mergePhotographerProfileIntoUser(nextUser, remotePublicProfile)
+}
+
+function getFriendlyAuthErrorMessage(error, fallbackMessage) {
+  const message = String(error?.message || '').trim()
+  const normalizedMessage = message.toLowerCase()
+
+  if (normalizedMessage.includes('email not confirmed')) {
+    return 'Please confirm your email before logging in. Check your inbox and spam folder for the Supabase confirmation email.'
+  }
+
+  if (normalizedMessage.includes('user already registered')) {
+    return 'This email is already registered. If you just signed up, confirm your email first and then try logging in.'
+  }
+
+  if (normalizedMessage.includes('invalid login credentials')) {
+    return 'Invalid email or password.'
+  }
+
+  return message || fallbackMessage
+}
+
 function getChangedUsers(previousUsers, nextUsers) {
   return nextUsers.filter((nextUser) => {
     const previousUser = previousUsers.find((user) => user.id === nextUser.id)
@@ -619,14 +661,21 @@ function normalizeDeliverablesForBooking(value) {
 
 function buildBookingFromConversation(conversation, overrides = {}) {
   const details = conversation.details || {}
-  const finalPrice = overrides.finalPrice ?? parseMoneyValue(details.agreedPrice || details.quoteAmount || details.budget)
-  const depositAmount = overrides.depositAmount ?? parseMoneyValue(details.depositAmount)
+  const finalPrice =
+    overrides.finalPrice !== undefined && overrides.finalPrice !== null && overrides.finalPrice !== ''
+      ? parseMoneyValue(overrides.finalPrice)
+      : parseMoneyValue(details.agreedPrice || details.quoteAmount || details.budget)
+  const depositAmount =
+    overrides.depositAmount !== undefined && overrides.depositAmount !== null && overrides.depositAmount !== ''
+      ? parseMoneyValue(overrides.depositAmount)
+      : parseMoneyValue(details.depositAmount)
   const numberOfPhotographers = overrides.numberOfPhotographers || details.numberOfPhotographers || '1'
   const deliverablesValue = Array.isArray(details.deliverables)
     ? details.deliverables
     : typeof details.deliverables === 'string' && details.deliverables.trim()
       ? details.deliverables.split(',').map((item) => item.trim()).filter(Boolean)
       : []
+  const preparationNotes = overrides.preparationNotes || details.preparationNotes || null
 
   const booking = {
     id: generateBookingId(),
@@ -658,6 +707,7 @@ function buildBookingFromConversation(conversation, overrides = {}) {
     depositAmount,
     remainingBalance: Math.max(finalPrice - depositAmount, 0),
     deliverables: overrides.deliverables || deliverablesValue,
+    preparationNotes,
     deliveryTimeframe: overrides.deliveryTimeframe || details.deliveryTimeframe || '',
     clientNotes: overrides.clientNotes || details.extraRemarks || '',
     photographerNotes: overrides.photographerNotes || details.photographerNotes || '',
@@ -767,7 +817,6 @@ function finalizeDueConfirmedBookings(sourceUsers, now = new Date()) {
 }
 
 function reconcileSharedConversations(sourceUsers) {
-  const usersById = new Map(sourceUsers.map((user) => [user.id, user]))
   const canonicalConversationMap = new Map()
 
   sourceUsers.forEach((user) => {
@@ -881,10 +930,6 @@ export function AuthProvider({ children }) {
       try {
         const fetchedRemoteUsers = await fetchAppUsers()
         const remoteUsers = sanitizeLoadedUsers(fetchedRemoteUsers)
-        const removedLegacyRemoteUsers = fetchedRemoteUsers.filter(
-          (user) => !remoteUsers.some((item) => item.id === user.id),
-        )
-
         if (isCancelled || hasLocalMutationsRef.current) {
           return
         }
@@ -911,10 +956,6 @@ export function AuthProvider({ children }) {
             postedJobRequests: [],
           }
         })
-
-        if (removedLegacyRemoteUsers.length) {
-          await deleteAppUsers(removedLegacyRemoteUsers.map((user) => user.id))
-        }
 
         const publicProfileMap = new Map(
           remotePublicProfiles.map((profile) => [profile.userId || profile.email || profile.name, profile]),
@@ -958,6 +999,34 @@ export function AuthProvider({ children }) {
             console.error('Failed to repair photographer public profile pricing.', error)
           })
           remotePublicProfiles = await fetchPhotographerPublicProfiles().catch(() => remotePublicProfiles)
+        }
+
+        const matchingUserById = mergedRemoteUsers.find((user) => user.id === sessionUserId)
+        const matchingUserByEmail = !matchingUserById && sessionUser?.email
+          ? mergedRemoteUsers.find((user) => user.email?.toLowerCase() === sessionUser.email.toLowerCase())
+          : null
+
+        if (!matchingUserById && matchingUserByEmail && sessionUser) {
+          const repairedUserDraft = repairExistingUserIdentity(
+            matchingUserByEmail,
+            sessionUser,
+            publicProfileMap.get(sessionUser.id) || publicProfileMap.get(sessionUser.email) || null,
+          )
+          const repairedUser = await repairAppUserIdentity({
+            userId: repairedUserDraft.id,
+            email: repairedUserDraft.email,
+            name: repairedUserDraft.name,
+            phone: repairedUserDraft.phone,
+          }).catch(() => repairedUserDraft)
+
+          mergedRemoteUsers = sanitizeLoadedUsers([
+            ...mergedRemoteUsers.filter((user) => user.id !== matchingUserByEmail.id),
+            repairedUser,
+          ])
+
+          await upsertAppUsers([repairedUser]).catch((error) => {
+            console.error('Failed to sync repaired app user identity from session email match.', error)
+          })
         }
 
         setCurrentUserId(sessionUserId)
@@ -1184,7 +1253,7 @@ export function AuthProvider({ children }) {
     })
 
     if (authResponse.error) {
-      throw authResponse.error
+      throw new Error(getFriendlyAuthErrorMessage(authResponse.error, 'Unable to create your account right now.'))
     }
 
     const authUserId = authResponse.data.user?.id
@@ -1194,7 +1263,16 @@ export function AuthProvider({ children }) {
     }
 
     if (!authResponse.data.session) {
-      throw new Error('Your account was created. Please confirm your email in Supabase Auth before logging in.')
+      return {
+        ...buildBaseAppUser({
+          id: authUserId,
+          name: name.trim(),
+          email: normalizedEmail,
+          role,
+          phone: normalizedPhone,
+        }),
+        requiresEmailConfirmation: true,
+      }
     }
 
     const newUser = {
@@ -1228,16 +1306,51 @@ export function AuthProvider({ children }) {
     }
 
     const normalizedEmail = email.trim().toLowerCase()
-
-    const authResponse = await supabase.auth.signInWithPassword({
+    let authResponse = await supabase.auth.signInWithPassword({
       email: normalizedEmail,
       password,
     })
+    let authUser = authResponse.data.user
 
-    const authUser = authResponse.data.user
+    if ((authResponse.error || !authUser) && authResponse.error?.message?.toLowerCase().includes('invalid login credentials')) {
+      const legacyUser = await findLegacyLoginUser(normalizedEmail, password).catch(() => null)
+
+      if (legacyUser) {
+        const signupResponse = await supabase.auth.signUp({
+          email: normalizedEmail,
+          password,
+          options: {
+            data: {
+              name: legacyUser.name || normalizedEmail.split('@')[0],
+              role: legacyUser.role || requestedRole || 'client',
+              phone: legacyUser.phone || '',
+            },
+          },
+        })
+
+        if (signupResponse.error) {
+          throw new Error(
+            getFriendlyAuthErrorMessage(
+              signupResponse.error,
+              'We found your account, but could not finish moving it into Supabase Auth.',
+            ),
+          )
+        }
+
+        authUser = signupResponse.data.user
+
+        if (!authUser || !signupResponse.data.session) {
+          throw new Error(
+            'We found your account, but Supabase did not create a live session yet. If email confirmation is enabled, please confirm your email first and then log in again.',
+          )
+        }
+
+        authResponse = signupResponse
+      }
+    }
 
     if (authResponse.error || !authUser) {
-      throw new Error('Invalid email or password.')
+      throw new Error(getFriendlyAuthErrorMessage(authResponse.error, 'Invalid email or password.'))
     }
 
     const sourceUsers = sanitizeLoadedUsers((await fetchAppUsers().catch(() => users)) || users)
@@ -1246,9 +1359,32 @@ export function AuthProvider({ children }) {
       email: authUser.email || normalizedEmail,
     }).catch(() => null)
     let user = sourceUsers.find((item) => item.id === authUser.id)
+    const legacyUserByEmail = !user
+      ? sourceUsers.find((item) => item.email?.toLowerCase() === normalizedEmail)
+      : null
     let nextUsers = sourceUsers
 
-    if (!user) {
+    if (legacyUserByEmail) {
+      const repairedUserDraft = repairExistingUserIdentity(legacyUserByEmail, authUser, remotePublicProfile)
+      const repairedUser = await repairAppUserIdentity({
+        userId: repairedUserDraft.id,
+        email: repairedUserDraft.email,
+        name: repairedUserDraft.name,
+        phone: repairedUserDraft.phone,
+      }).catch(() => repairedUserDraft)
+      const savedRepairedUsers = await upsertAppUsers([repairedUser]).catch(() => [repairedUser])
+      user = sanitizeLoadedUsers(savedRepairedUsers)[0] || repairedUser
+      nextUsers = sanitizeLoadedUsers([
+        ...sourceUsers.filter((item) => item.id !== legacyUserByEmail.id),
+        user,
+      ])
+
+      if (user.role === 'photographer') {
+        void savePhotographerPublicProfileSnapshot(user).catch((error) => {
+          console.error('Failed to rebuild photographer public profile snapshot during login repair.', error)
+        })
+      }
+    } else if (!user) {
       const recoveredUser = buildRecoveredAppUserFromAuth(authUser, remotePublicProfile, requestedRole)
 
       const savedRecoveredUsers = await upsertAppUsers([recoveredUser]).catch(() => [recoveredUser])
@@ -1729,6 +1865,18 @@ export function AuthProvider({ children }) {
               },
             }
           : conversation,
+      ),
+      bookings: (user.bookings || []).map((booking) =>
+        booking.conversationId === conversationId
+          ? {
+              ...booking,
+              updatedAt,
+              preparationNotes:
+                details.preparationNotes !== undefined
+                  ? details.preparationNotes
+                  : booking.preparationNotes,
+            }
+          : booking,
       ),
     }))
 
