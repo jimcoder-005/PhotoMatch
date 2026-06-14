@@ -21,6 +21,10 @@ function PhotographerProfilePage() {
   const availabilityDays = useMemo(() => buildCalendarDays(visibleMonth), [visibleMonth])
   const blockedDates = Array.isArray(profile?.blockedDates) ? profile.blockedDates : []
   const bookedDates = Array.isArray(profile?.bookedDates) ? profile.bookedDates : []
+  const portfolioFilters = useMemo(
+    () => ['All', ...profile.specialties.slice(0, 4)],
+    [profile?.specialties],
+  )
   const monthLabel = visibleMonth.toLocaleDateString('en-SG', {
     month: 'long',
     year: 'numeric',
@@ -148,59 +152,91 @@ function PhotographerProfilePage() {
   }
 
   return (
-    <div className="mx-auto max-w-6xl px-6 py-16 lg:px-10">
-      <div className="grid gap-8 lg:grid-cols-[0.9fr_1.1fr] lg:items-start">
-        <div className="overflow-hidden rounded-[2.4rem] border border-[color:var(--color-stroke)] bg-white/78 shadow-[0_20px_60px_rgba(73,56,37,0.08)]">
-          <img src={profile.coverPhoto} alt={profile.name} className="h-[32rem] w-full object-cover" />
-        </div>
-
-        <div>
-          <p className="text-sm font-semibold uppercase tracking-[0.24em] text-soft-ink">{creator.serviceType}</p>
-          <h1 className="mt-4 font-display text-6xl leading-none text-ink">{profile.name}</h1>
-          <p className="mt-4 text-lg font-semibold text-soft-ink">{profile.tagline}</p>
-          <p className="mt-2 text-lg text-soft-ink">{profile.location}</p>
-          <p className="mt-6 text-base leading-8 text-soft-ink">{profile.bio}</p>
-
-          <div className="mt-8 grid gap-4 rounded-[2rem] border border-[color:var(--color-stroke)] bg-white/78 p-6 shadow-[0_20px_60px_rgba(73,56,37,0.08)] sm:grid-cols-2">
-            <Detail label="Starting price" value={`S$ ${profile.startingPrice.toLocaleString()}`} />
-            <Detail label="Rating" value={`${profile.rating.toFixed(1)} / 5`} />
-            <Detail label="Specialties" value={profile.specialties.join(', ')} />
-            <Detail label="Styles" value={profile.styles.join(', ')} />
+    <div className="mx-auto max-w-[1280px] px-6 py-10 lg:px-10">
+      <section className="rounded-[2rem] border border-[#ece6df] bg-white px-4 py-4 shadow-[0_18px_48px_rgba(73,56,37,0.06)] sm:px-5 sm:py-5">
+        <div className="grid gap-6 lg:grid-cols-[0.88fr_1.12fr] lg:items-start">
+          <div className="overflow-hidden rounded-[2rem] border border-[#ece6df] bg-[#faf8f5]">
+            <img src={profile.coverPhoto} alt={profile.name} className="h-[22rem] w-full object-cover sm:h-[27rem]" />
           </div>
 
-          <div className="mt-8 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            <button
-              onClick={handleMessage}
-              type="button"
-              className="inline-flex min-h-12 items-center justify-center rounded-full bg-olive px-6 py-3 text-center text-sm font-semibold text-white transition hover:bg-[#46523f]"
-            >
-              Message
-            </button>
-            <button
-              onClick={handleSave}
-              type="button"
-              className="inline-flex min-h-12 items-center justify-center rounded-full border border-[color:var(--color-stroke)] bg-white px-6 py-3 text-center text-sm font-semibold text-ink transition hover:bg-sand"
-            >
-              {isSaved ? 'Saved' : 'Save'}
-            </button>
-            <Link
-              to="/photographers"
-              className="inline-flex min-h-12 items-center justify-center rounded-full border border-[color:var(--color-stroke)] bg-white px-6 py-3 text-center text-sm font-semibold text-ink transition hover:bg-sand"
-            >
-              Back to Browse
-            </Link>
+          <div className="min-w-0">
+            <p className="text-xs font-semibold uppercase tracking-[0.28em] text-[#7d7467]">{creator.serviceType}</p>
+            <h1 className="mt-3 font-display text-[3rem] leading-[0.95] text-[#111111] sm:text-[3.8rem]">
+              {profile.name}
+            </h1>
+            <p className="mt-4 text-[1.35rem] font-semibold text-[#2d2a26]">{profile.tagline}</p>
+            <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-[#6b655d]">
+              <span className="inline-flex items-center gap-2">
+                <PinIcon />
+                {profile.location}
+              </span>
+              <span className="text-[#d8d1c8]">•</span>
+              <span>{buildExperienceLabel(profile)}</span>
+            </div>
+
+            <div className="mt-6 grid gap-3 rounded-[1.6rem] border border-[#ece6df] bg-[#fffdfa] p-4 shadow-[0_10px_28px_rgba(73,56,37,0.04)] sm:grid-cols-2">
+              <Detail label="Starting price" value={`S$ ${profile.startingPrice.toLocaleString()}`} icon={<MoneyIcon />} />
+              <Detail label="Rating" value={`${profile.rating.toFixed(1)} / 5`} icon={<StarOutlineIcon />} />
+              <Detail label="Specialties" value={profile.specialties.join(', ')} icon={<SparklesIcon />} />
+              <Detail label="Style" value={profile.styles.join(', ')} icon={<StyleIcon />} />
+            </div>
+
+            <div className="mt-5 grid gap-3 sm:grid-cols-3">
+              <button
+                onClick={handleMessage}
+                type="button"
+                className="inline-flex min-h-11 items-center justify-center rounded-full bg-[#111111] px-5 py-2.5 text-center text-sm font-semibold text-white transition hover:bg-black"
+              >
+                Message
+              </button>
+              <button
+                onClick={handleSave}
+                type="button"
+                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-[#ddd5cb] bg-white px-5 py-2.5 text-center text-sm font-semibold text-[#111111] transition hover:bg-[#faf7f2]"
+              >
+                <HeartOutlineIcon />
+                {isSaved ? 'Saved' : 'Save'}
+              </button>
+              <Link
+                to="/photographers"
+                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-[#ddd5cb] bg-white px-5 py-2.5 text-center text-sm font-semibold text-[#111111] transition hover:bg-[#faf7f2]"
+              >
+                <BackArrowIcon />
+                Back to Browse
+              </Link>
+            </div>
           </div>
         </div>
-      </div>
+      </section>
 
       {portfolioImages.length ? (
-        <section className="mt-12">
-          <p className="mb-6 text-sm font-semibold uppercase tracking-[0.24em] text-soft-ink">Portfolio</p>
-          <div className="columns-1 gap-4 sm:columns-2 xl:columns-3">
+        <section className="mt-5 rounded-[2rem] border border-[#ece6df] bg-white px-4 py-4 shadow-[0_18px_48px_rgba(73,56,37,0.06)] sm:px-5 sm:py-5">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+            <div>
+              <h2 className="font-display text-[2rem] leading-none text-[#111111]">Portfolio</h2>
+              <p className="mt-1 text-sm text-[#6b655d]">Recent work by {firstName(profile.name)}</p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {portfolioFilters.map((filter, index) => (
+                <span
+                  key={filter}
+                  className={`rounded-full border px-3 py-1.5 text-sm font-medium ${
+                    index === 0
+                      ? 'border-[#111111] bg-[#111111] text-white'
+                      : 'border-[#e6dfd6] bg-white text-[#6b655d]'
+                  }`}
+                >
+                  {filter}
+                </span>
+              ))}
+            </div>
+          </div>
+
+          <div className="mt-5 columns-1 gap-4 sm:columns-2 xl:columns-4">
             {portfolioImages.map((image, index) => (
               <figure
                 key={`${image}-${index}`}
-                className="mb-4 break-inside-avoid overflow-hidden rounded-[1.8rem] shadow-[0_16px_40px_rgba(0,0,0,0.08)]"
+                className="mb-4 break-inside-avoid overflow-hidden rounded-[1.2rem] border border-[#ece6df] shadow-[0_10px_26px_rgba(73,56,37,0.08)]"
               >
                 <img
                   src={image}
@@ -214,38 +250,81 @@ function PhotographerProfilePage() {
         </section>
       ) : null}
 
-      <section className="mt-12 rounded-[2.4rem] border border-[color:var(--color-stroke)] bg-white/78 p-8 shadow-[0_20px_60px_rgba(73,56,37,0.08)] sm:p-10">
+      {publicPackages.length ? (
+        <section className="mt-5 rounded-[2rem] border border-[#ece6df] bg-white px-4 py-4 shadow-[0_18px_48px_rgba(73,56,37,0.06)] sm:px-5 sm:py-5">
+          <div className="flex flex-col gap-3">
+            <h2 className="font-display text-[2rem] leading-none text-[#111111]">Packages & Pricing</h2>
+            <p className="text-sm text-[#6b655d]">Simple, transparent packages for different shoot needs.</p>
+          </div>
+
+          <div className="mt-5 grid gap-5 xl:grid-cols-3">
+            {publicPackages.map((packageItem) => (
+              <article
+                key={packageItem.id}
+                className="relative rounded-[1.5rem] border border-[#ece6df] bg-white p-5 shadow-[0_14px_34px_rgba(73,56,37,0.05)]"
+              >
+                {packageItem.isRecommended ? (
+                  <span className="absolute left-6 top-5 rounded-full bg-[#fff4df] px-3 py-1 text-[0.68rem] font-semibold uppercase tracking-[0.18em] text-[#a76b00]">
+                    Most popular
+                  </span>
+                ) : null}
+
+                <h3 className={`font-display text-[1.7rem] leading-none text-[#111111] ${packageItem.isRecommended ? 'mt-8' : ''}`}>{packageItem.packageName}</h3>
+                <p className="mt-3 text-[1.7rem] font-semibold leading-none text-[#111111]">{formatPackagePrice(packageItem)}</p>
+
+                <ul className="mt-4 space-y-2.5 text-sm leading-6 text-[#5f5951]">
+                  <li><span className="font-semibold text-[#111111]">Duration:</span> {packageItem.shootDuration || 'Not provided'}</li>
+                  <li><span className="font-semibold text-[#111111]">Photographers:</span> {packageItem.numberOfPhotographers || 'Not provided'}</li>
+                  <li><span className="font-semibold text-[#111111]">Edited photos:</span> {packageItem.editedPhotos || 'Not provided'}</li>
+                  <li><span className="font-semibold text-[#111111]">Deliverables:</span> {buildPackageDeliverables(packageItem)}</li>
+                </ul>
+
+                <div className="mt-5">
+                  <button
+                    type="button"
+                    onClick={() => handlePackageMessage(packageItem)}
+                    className="inline-flex min-h-11 w-full items-center justify-center rounded-full bg-[#111111] px-5 py-3 text-sm font-semibold text-white transition hover:bg-black"
+                  >
+                    Message
+                  </button>
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+      ) : null}
+
+      <section className="mt-5 rounded-[2rem] border border-[#ece6df] bg-white px-4 py-4 shadow-[0_18px_48px_rgba(73,56,37,0.06)] sm:px-5 sm:py-5">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <p className="text-sm font-semibold uppercase tracking-[0.24em] text-soft-ink">Availability</p>
-            <h2 className="mt-4 font-display text-5xl leading-none text-ink">Calendar</h2>
-            <p className="mt-4 max-w-2xl text-sm leading-7 text-soft-ink">
+            <h2 className="font-display text-[2rem] leading-none text-[#111111]">Availability</h2>
+            <p className="mt-1 max-w-2xl text-sm leading-6 text-[#6b655d]">
               Check unavailable dates before reaching out.
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
-            <span className="rounded-full border border-[#b8d6b0] bg-[#edf8e8] px-4 py-2 text-sm font-semibold text-[#3f6a33]">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="rounded-full border border-[#b8d6b0] bg-[#edf8e8] px-3 py-1.5 text-xs font-semibold text-[#3f6a33]">
               Available
             </span>
-            <span className="rounded-full border border-[#e3b7b7] bg-[#fff0f0] px-4 py-2 text-sm font-semibold text-[#8d3535]">
+            <span className="rounded-full border border-[#e3b7b7] bg-[#fff0f0] px-3 py-1.5 text-xs font-semibold text-[#8d3535]">
               Booked
             </span>
-            <span className="rounded-full border border-[#d8c7ef] bg-[#f6f0ff] px-4 py-2 text-sm font-semibold text-[#6f52a5]">
+            <span className="rounded-full border border-[#d8c7ef] bg-[#f6f0ff] px-3 py-1.5 text-xs font-semibold text-[#6f52a5]">
               Manually blocked
             </span>
           </div>
         </div>
 
-        <div className="mt-8 rounded-[2rem] border border-[color:var(--color-stroke)] bg-[var(--color-surface)] p-6">
-          <div className="flex flex-col gap-4 border-b border-[color:var(--color-stroke)] pb-5 sm:flex-row sm:items-center sm:justify-between">
-            <h3 className="font-display text-3xl text-ink">{monthLabel}</h3>
+        <div className="mt-4 rounded-[1.5rem] border border-[#ece6df] bg-[#fffdfa] p-3.5">
+          <div className="flex flex-col gap-3 border-b border-[#eee7de] pb-4 sm:flex-row sm:items-center sm:justify-between">
+            <h3 className="font-display text-[2rem] text-[#111111]">{monthLabel}</h3>
 
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={() => changeMonth(-1)}
-                className="flex h-11 w-11 items-center justify-center rounded-full border border-[color:var(--color-stroke)] bg-white text-lg text-ink transition hover:bg-sand"
+                className="flex h-9 w-9 items-center justify-center rounded-full border border-[#ddd5cb] bg-white text-base text-[#111111] transition hover:bg-[#faf7f2]"
                 aria-label="Show previous month"
               >
                 ←
@@ -253,14 +332,14 @@ function PhotographerProfilePage() {
               <button
                 type="button"
                 onClick={() => setVisibleMonth(startOfMonth(new Date()))}
-                className="rounded-full border border-[color:var(--color-stroke)] bg-white px-5 py-2.5 text-sm font-semibold text-ink transition hover:bg-sand"
+                className="rounded-full border border-[#ddd5cb] bg-white px-4 py-2 text-sm font-semibold text-[#111111] transition hover:bg-[#faf7f2]"
               >
                 Today
               </button>
               <button
                 type="button"
                 onClick={() => changeMonth(1)}
-                className="flex h-11 w-11 items-center justify-center rounded-full border border-[color:var(--color-stroke)] bg-white text-lg text-ink transition hover:bg-sand"
+                className="flex h-9 w-9 items-center justify-center rounded-full border border-[#ddd5cb] bg-white text-base text-[#111111] transition hover:bg-[#faf7f2]"
                 aria-label="Show next month"
               >
                 →
@@ -268,11 +347,11 @@ function PhotographerProfilePage() {
             </div>
           </div>
 
-          <div className="mt-6 grid grid-cols-7 gap-3">
+          <div className="mt-5 grid grid-cols-7 gap-2">
             {weekdayLabels.map((label) => (
               <div
                 key={label}
-                className="rounded-full bg-[#f3f4f6] px-3 py-3 text-center text-xs font-semibold uppercase tracking-[0.18em] text-soft-ink"
+                className="rounded-full bg-[#f7f4ef] px-2 py-2 text-center text-[0.68rem] font-semibold uppercase tracking-[0.16em] text-[#7d7467]"
               >
                 {label}
               </div>
@@ -288,7 +367,7 @@ function PhotographerProfilePage() {
                   <div
                     key={day.key}
                     aria-hidden="true"
-                    className="min-h-[6.5rem] rounded-[1.5rem] border border-transparent bg-transparent"
+                    className="min-h-[4.8rem] rounded-[1.2rem] border border-transparent bg-transparent"
                   />
                 )
               }
@@ -296,7 +375,7 @@ function PhotographerProfilePage() {
               return (
                 <div
                   key={day.key}
-                  className={`min-h-[6.5rem] rounded-[1.5rem] border p-3 ${
+                  className={`min-h-[4.8rem] rounded-[1.2rem] border p-2.5 ${
                     isBooked
                       ? 'border-[#e3b7b7] bg-[#f8dede] text-[#5f1f1f]'
                       : isBlocked
@@ -305,9 +384,9 @@ function PhotographerProfilePage() {
                   } ${isToday ? 'ring-2 ring-olive/20' : ''}`}
                 >
                   <div className="flex items-start justify-between gap-2">
-                    <span className="text-lg font-semibold">{day.date.getDate()}</span>
+                    <span className="text-base font-semibold">{day.date.getDate()}</span>
                     <span
-                      className={`rounded-full px-2 py-1 text-[0.6rem] font-semibold uppercase tracking-[0.14em] ${
+                      className={`rounded-full px-1.5 py-0.5 text-[0.55rem] font-semibold uppercase tracking-[0.14em] ${
                         isBooked
                           ? 'bg-[#fff5f5] text-[#8d3535]'
                           : isBlocked
@@ -324,72 +403,20 @@ function PhotographerProfilePage() {
           </div>
         </div>
       </section>
-
-      {publicPackages.length ? (
-        <section className="mt-12 rounded-[2.4rem] border border-[color:var(--color-stroke)] bg-white/78 p-8 shadow-[0_20px_60px_rgba(73,56,37,0.08)] sm:p-10">
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-            <div>
-              <p className="text-sm font-semibold uppercase tracking-[0.24em] text-soft-ink">Packages & Pricing</p>
-              <h2 className="mt-4 font-display text-5xl leading-none text-ink">Packages clients can review before enquiring.</h2>
-            </div>
-            <p className="max-w-xl text-sm leading-7 text-soft-ink">
-              These packages help clients understand typical pricing, coverage, and deliverables before they request a custom quote.
-            </p>
-          </div>
-
-          <div className="mt-8 grid gap-6 xl:grid-cols-3">
-            {publicPackages.map((packageItem) => (
-              <article
-                key={packageItem.id}
-                className="relative rounded-[2rem] border border-[color:var(--color-stroke)] bg-white p-6 shadow-[0_16px_40px_rgba(0,0,0,0.06)]"
-              >
-                {packageItem.isRecommended ? (
-                  <span className="absolute right-5 top-5 rounded-full bg-[#eef0ff] px-3 py-1 text-xs font-semibold uppercase tracking-[0.18em] text-[#4f46e5]">
-                    Recommended
-                  </span>
-                ) : null}
-
-                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-soft-ink">{packageItem.category || 'Photography package'}</p>
-                <h3 className="mt-4 font-display text-4xl leading-none text-ink">{packageItem.packageName}</h3>
-                <p className="mt-4 text-sm leading-7 text-soft-ink">{packageItem.description || 'Package details prepared for clients who want a clearer pricing starting point.'}</p>
-
-                <div className="mt-6 rounded-[1.6rem] bg-[#f7f8ff] px-5 py-4">
-                  <p className="text-xs uppercase tracking-[0.18em] text-[#6366f1]">Price</p>
-                  <p className="mt-2 font-display text-3xl text-ink">{formatPackagePrice(packageItem)}</p>
-                </div>
-
-                <ul className="mt-6 space-y-3 text-sm leading-7 text-soft-ink">
-                  <li><span className="font-semibold text-ink">Duration:</span> {packageItem.shootDuration || 'Not provided'}</li>
-                  <li><span className="font-semibold text-ink">Photographers:</span> {packageItem.numberOfPhotographers || 'Not provided'}</li>
-                  <li><span className="font-semibold text-ink">Edited photos:</span> {packageItem.editedPhotos || 'Not provided'}</li>
-                  <li><span className="font-semibold text-ink">Deliverables:</span> {buildPackageDeliverables(packageItem)}</li>
-                </ul>
-
-                <div className="mt-7 grid gap-3 sm:grid-cols-2">
-                  <button
-                    type="button"
-                    onClick={() => handlePackageMessage(packageItem)}
-                    className="inline-flex min-h-12 items-center justify-center rounded-full bg-olive px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#46523f]"
-                  >
-                    Message
-                  </button>
-                </div>
-              </article>
-            ))}
-          </div>
-        </section>
-      ) : null}
     </div>
   )
 }
 
 const weekdayLabels = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 
-function Detail({ label, value }) {
+function Detail({ label, value, icon = null }) {
   return (
-    <div>
-      <p className="text-xs font-semibold uppercase tracking-[0.18em] text-soft-ink">{label}</p>
-      <p className="mt-2 text-sm leading-7 text-soft-ink">{value}</p>
+    <div className="flex gap-3">
+      {icon ? <span className="mt-0.5 text-[#7d7467]">{icon}</span> : null}
+      <div>
+        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#7d7467]">{label}</p>
+        <p className="mt-2 text-sm leading-7 text-[#2f2b27]">{value}</p>
+      </div>
     </div>
   )
 }
@@ -409,6 +436,20 @@ function buildRequestQuoteTemplate(photographerName, packageName = '') {
 
 Type of shoot:
 Budget:`
+}
+
+function firstName(name = '') {
+  return String(name).trim().split(' ')[0] || 'this photographer'
+}
+
+function buildExperienceLabel(profile) {
+  const years = Number(profile?.yearsExperience || 0)
+
+  if (Number.isFinite(years) && years > 0) {
+    return `${years} year${years === 1 ? '' : 's'} of experience in shooting ${firstName(profile?.tagline || profile?.specialties?.[0] || 'photography').toLowerCase()}`
+  }
+
+  return 'Experienced photographer'
 }
 
 function buildPackageDeliverables(packageItem) {
@@ -502,6 +543,72 @@ function extractPortfolioCollectionImages(user) {
 
 function startOfMonth(date) {
   return new Date(date.getFullYear(), date.getMonth(), 1)
+}
+
+function PinIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-4 w-4" aria-hidden="true">
+      <path d="M12 21s6-5.4 6-11a6 6 0 1 0-12 0c0 5.6 6 11 6 11Z" />
+      <circle cx="12" cy="10" r="2.4" />
+    </svg>
+  )
+}
+
+function MoneyIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-5 w-5" aria-hidden="true">
+      <rect x="3" y="5" width="18" height="14" rx="2" />
+      <path d="M12 8v8" />
+      <path d="M15 10.5c0-1.1-1.3-2-3-2s-3 .9-3 2 1.3 2 3 2 3 .9 3 2-1.3 2-3 2-3-.9-3-2" />
+    </svg>
+  )
+}
+
+function StarOutlineIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-5 w-5" aria-hidden="true">
+      <path d="m12 3 2.8 5.6 6.2.9-4.5 4.4 1 6.2-5.5-2.9-5.5 2.9 1-6.2L3 9.5l6.2-.9L12 3Z" />
+    </svg>
+  )
+}
+
+function SparklesIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-5 w-5" aria-hidden="true">
+      <path d="m12 3 1.7 4.3L18 9l-4.3 1.7L12 15l-1.7-4.3L6 9l4.3-1.7L12 3Z" />
+      <path d="m19 15 .9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15Z" />
+      <path d="m5 14 .9 2.1L8 17l-2.1.9L5 20l-.9-2.1L2 17l2.1-.9L5 14Z" />
+    </svg>
+  )
+}
+
+function StyleIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-5 w-5" aria-hidden="true">
+      <circle cx="13.5" cy="6.5" r="2.5" />
+      <circle cx="7.5" cy="10" r="2" />
+      <circle cx="17.5" cy="12" r="2" />
+      <circle cx="10" cy="17" r="2" />
+      <path d="M12 3a9 9 0 1 0 0 18c1.2 0 2-.8 2-1.8 0-.8-.5-1.3-.5-2 0-.9.8-1.7 1.9-1.7H17A4 4 0 0 0 21 11a8 8 0 0 0-9-8Z" />
+    </svg>
+  )
+}
+
+function HeartOutlineIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-4 w-4" aria-hidden="true">
+      <path d="m12 20-1.2-1C5.6 14.2 2 11 2 7.1A4.1 4.1 0 0 1 6.1 3c2 0 3.3 1 3.9 2 .6-1 1.9-2 3.9-2A4.1 4.1 0 0 1 18 7.1c0 3.9-3.6 7.1-8.8 11.9L12 20Z" />
+    </svg>
+  )
+}
+
+function BackArrowIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-4 w-4" aria-hidden="true">
+      <path d="m15 18-6-6 6-6" />
+      <path d="M9 12h10" />
+    </svg>
+  )
 }
 
 function addMonths(date, amount) {
