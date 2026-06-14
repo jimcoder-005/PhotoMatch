@@ -109,6 +109,22 @@ function inferServiceType(user) {
   return hasVideo ? 'Photo + Video' : 'Photography'
 }
 
+function getPhotographerReviews(user) {
+  return sanitizeList(user?.receivedReviews)
+}
+
+function getAverageRating(reviews = [], fallback = 5) {
+  const numericRatings = reviews
+    .map((review) => Number(review?.rating || 0))
+    .filter((rating) => Number.isFinite(rating) && rating > 0)
+
+  if (!numericRatings.length) {
+    return fallback
+  }
+
+  return Math.round((numericRatings.reduce((total, rating) => total + rating, 0) / numericRatings.length) * 10) / 10
+}
+
 export function buildPhotographerDirectoryEntry(user) {
   if (!user || user.role !== 'photographer') {
     return null
@@ -118,6 +134,7 @@ export function buildPhotographerDirectoryEntry(user) {
   const portfolioImages = getPortfolioImages(user)
   const specialties = buildCombinedSpecialties(profile)
   const styles = parseStyles(profile.photographyStyle)
+  const reviews = getPhotographerReviews(user)
   const profilePhoto = user.profileImageUrl || profile.profilePhoto || defaultProfilePhoto
   const coverPhoto = profile.coverPhoto || portfolioImages[0] || profilePhoto || defaultCoverPhoto
   const startingPrice = Number(profile.startingPrice || profile.minPrice || 0)
@@ -140,7 +157,7 @@ export function buildPhotographerDirectoryEntry(user) {
     portfolioRowImages: portfolioImages,
     portfolioSamples: portfolioImages.length ? portfolioImages : [coverPhoto, profilePhoto].filter(Boolean),
     startingPrice: Number.isFinite(startingPrice) && startingPrice > 0 ? startingPrice : 0,
-    rating: 5,
+    rating: getAverageRating(reviews, 5),
     lat: 1.29 + offsetSeed / 1000,
     lng: 103.82 + offsetSeed / 1000,
     tagline: profile.tagline || `${specialties[0] || 'Photography'} Photographer`,

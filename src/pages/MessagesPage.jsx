@@ -1612,7 +1612,7 @@ function MessagesPage() {
                     ) : null}
 
                     {currentUser.role === 'client' && selectedBooking ? (
-                      <div className="mt-5 flex justify-end">
+                      <div className="mt-5 flex flex-wrap justify-end gap-3">
                         <button
                           type="button"
                           onClick={() => navigate(`/booking-confirmation/${selectedBooking.id}`)}
@@ -1620,6 +1620,15 @@ function MessagesPage() {
                         >
                           View booking
                         </button>
+                        {selectedBooking.status === 'completed' && !selectedBooking.review ? (
+                          <button
+                            type="button"
+                            onClick={() => navigate(`/booking-confirmation/${selectedBooking.id}`)}
+                            className="rounded-full border border-[#bfe4cd] bg-[#edf9f1] px-5 py-3 text-sm font-semibold text-[#20794a] transition hover:bg-[#e2f5e9]"
+                          >
+                            Leave a review
+                          </button>
+                        ) : null}
                       </div>
                     ) : null}
                   </div>

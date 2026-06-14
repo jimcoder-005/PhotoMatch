@@ -466,6 +466,7 @@ function buildBaseAppUser({
     postedJobRequests: [],
     conversations: [],
     bookings: [],
+    receivedReviews: [],
     portfolioCollections: [],
     photographerPackages: [],
     blockedDates: [],
@@ -576,6 +577,16 @@ function getPhotographerStartingPrice(user) {
   }
 
   return 0
+}
+
+function normalizeReviewRating(value) {
+  const numericValue = Math.round(Number(value))
+
+  if (!Number.isFinite(numericValue)) {
+    return 0
+  }
+
+  return Math.min(5, Math.max(1, numericValue))
 }
 
 function shouldRepublishPhotographerPublicProfile(user, remoteProfile) {
@@ -2353,6 +2364,91 @@ export function AuthProvider({ children }) {
     return nextUsers.find((user) => user.id === currentUser.id)?.bookings?.find((booking) => booking.id === bookingId) || null
   }
 
+  function submitBookingReview(bookingId, payload = {}) {
+    if (!currentUser || currentUser.role !== 'client') {
+      return null
+    }
+
+    const sourceBooking =
+      users.flatMap((user) => user.bookings || []).find((booking) => booking.id === bookingId) || null
+
+    if (!sourceBooking || sourceBooking.status !== 'completed') {
+      return null
+    }
+
+    const rating = normalizeReviewRating(payload.rating)
+    const comment = typeof payload.comment === 'string' ? payload.comment.trim() : ''
+    const tags = Array.isArray(payload.tags)
+      ? payload.tags
+          .map((tag) => (typeof tag === 'string' ? tag.trim() : ''))
+          .filter(Boolean)
+      : []
+
+    if (!rating || !comment) {
+      return null
+    }
+
+    const updatedAt = new Date().toISOString()
+    const existingReview = sourceBooking.review || null
+    const reviewRecord = {
+      id: existingReview?.id || `review-${Date.now()}`,
+      bookingId: sourceBooking.id,
+      conversationId: sourceBooking.conversationId,
+      photographerUserId: sourceBooking.photographerUserId || sourceBooking.photographerId || '',
+      clientId: currentUser.id,
+      clientName: currentUser.name || 'Client',
+      clientImageUrl: currentUser.profileImageUrl || '',
+      shootType: sourceBooking.shootType || '',
+      packageName: sourceBooking.packageName || '',
+      rating,
+      comment,
+      tags,
+      createdAt: existingReview?.createdAt || updatedAt,
+      updatedAt,
+    }
+
+    const nextUsers = users.map((user) => {
+      const isPhotographerTarget =
+        user.id === reviewRecord.photographerUserId ||
+        user.id === sourceBooking.photographerUserId ||
+        user.id === sourceBooking.photographerId
+
+      return {
+        ...user,
+        bookings: (user.bookings || []).map((booking) =>
+          booking.conversationId === sourceBooking.conversationId
+            ? {
+                ...booking,
+                review: reviewRecord,
+                reviewSubmittedAt: updatedAt,
+              }
+            : booking,
+        ),
+        receivedReviews: isPhotographerTarget
+          ? (() => {
+              const currentReviews = user.receivedReviews || []
+              const existingIndex = currentReviews.findIndex(
+                (review) =>
+                  review.bookingId === reviewRecord.bookingId ||
+                  review.conversationId === reviewRecord.conversationId,
+              )
+
+              if (existingIndex === -1) {
+                return [reviewRecord, ...currentReviews]
+              }
+
+              return currentReviews.map((review, index) =>
+                index === existingIndex ? reviewRecord : review,
+              )
+            })()
+          : user.receivedReviews || [],
+      }
+    })
+
+    persistUsers(nextUsers, getChangedUsers(users, nextUsers))
+    return reviewRecord
+  }
+
   function markConversationRead(conversationId) {
     return updateCurrentUser((user) => ({
       ...user,
@@ -2416,6 +2512,7 @@ export function AuthProvider({ children }) {
     updateConversationStage,
     createBookingFromConversation,
     updateBookingStatus,
+    submitBookingReview,
     markConversationRead,
     deleteConversation,
   }

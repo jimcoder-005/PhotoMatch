@@ -1,6 +1,9 @@
+import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import usePageTitle from '../hooks/usePageTitle'
+
+const REVIEW_TAGS = ['Professional', 'Friendly', 'Punctual', 'Great communication', 'Loved the photos']
 
 const PREPARATION_CARDS = [
   {
@@ -32,8 +35,12 @@ const PREPARATION_CARDS = [
 function BookingConfirmationPage() {
   const navigate = useNavigate()
   const { bookingId } = useParams()
-  const { currentUser, updateBookingStatus } = useAuth()
+  const { currentUser, updateBookingStatus, submitBookingReview } = useAuth()
   const booking = currentUser?.bookings?.find((item) => item.id === bookingId) || null
+  const [reviewRating, setReviewRating] = useState(() => Number(booking?.review?.rating || 5))
+  const [reviewComment, setReviewComment] = useState(() => booking?.review?.comment || '')
+  const [reviewTags, setReviewTags] = useState(() => booking?.review?.tags || [])
+  const [reviewStatusMessage, setReviewStatusMessage] = useState('')
 
   usePageTitle(booking ? `${booking.packageName || booking.shootType} | Booking Details | PhotoMatch` : 'Booking Details | PhotoMatch')
 
@@ -71,13 +78,15 @@ function BookingConfirmationPage() {
   const isCancelled = booking.status === 'cancelled'
   const canCancel = !isCompleted && !isCancelled
   const canComplete = isPhotographer && booking.status === 'confirmed'
+  const existingReview = booking.review || null
+  const canReview = currentUser.role === 'client' && isCompleted && !isCancelled
   const deliverablesSummary = getDeliverablesSummary(booking)
   const preparationNotes = booking.preparationNotes || {}
   const timelineSteps = [
     { label: 'Quote Accepted', active: true },
     { label: 'Booking Confirmed', active: booking.status !== 'cancelled' },
     { label: 'Shoot Completed', active: booking.status === 'completed' },
-    { label: 'Review Available', active: false },
+    { label: existingReview ? 'Review Submitted' : 'Review Available', active: booking.status === 'completed' },
   ]
 
   function openMessages() {
@@ -94,6 +103,27 @@ function BookingConfirmationPage() {
 
   function handleMarkCompleted() {
     updateBookingStatus(booking.id, 'completed')
+  }
+
+  function toggleReviewTag(tag) {
+    setReviewTags((current) =>
+      current.includes(tag) ? current.filter((item) => item !== tag) : [...current, tag],
+    )
+  }
+
+  function handleSubmitReview() {
+    if (reviewRating < 1 || reviewRating > 5 || !reviewComment.trim()) {
+      setReviewStatusMessage('Please add a rating and a short review before submitting.')
+      return
+    }
+
+    const savedReview = submitBookingReview(booking.id, {
+      rating: reviewRating,
+      comment: reviewComment,
+      tags: reviewTags,
+    })
+
+    setReviewStatusMessage(savedReview ? 'Thank you. Your review has been submitted.' : 'We could not save your review right now.')
   }
 
   return (
@@ -246,6 +276,76 @@ function BookingConfirmationPage() {
           </button>
         </div>
       </section>
+
+      {canReview ? (
+        <section className="mt-8 rounded-[2.2rem] border border-[#ececec] bg-white p-8 shadow-[0_18px_48px_rgba(17,17,17,0.04)]">
+          <h2 className="font-display text-[2.3rem] leading-none text-[#111111]">
+            {existingReview ? 'Your Review' : 'Leave a Review'}
+          </h2>
+          <p className="mt-3 text-base text-[#6b6b6b]">
+            Share your experience with {booking.photographerName || 'your photographer'} so future clients know what to expect.
+          </p>
+
+          <div className="mt-6 flex flex-wrap gap-3">
+            {[1, 2, 3, 4, 5].map((star) => (
+              <button
+                key={star}
+                type="button"
+                onClick={() => setReviewRating(star)}
+                disabled={Boolean(existingReview)}
+                className={`rounded-full border px-4 py-2 text-sm font-semibold transition ${
+                  reviewRating >= star
+                    ? 'border-[#f2c46b] bg-[#fff6df] text-[#a76b00]'
+                    : 'border-[#dddddd] bg-white text-[#6b6b6b]'
+                } ${existingReview ? 'cursor-default' : 'hover:bg-[#faf7f2]'}`}
+              >
+                {star} Star{star === 1 ? '' : 's'}
+              </button>
+            ))}
+          </div>
+
+          <div className="mt-5 flex flex-wrap gap-2">
+            {REVIEW_TAGS.map((tag) => (
+              <button
+                key={tag}
+                type="button"
+                onClick={() => toggleReviewTag(tag)}
+                disabled={Boolean(existingReview)}
+                className={`rounded-full border px-3 py-1.5 text-sm font-medium transition ${
+                  reviewTags.includes(tag)
+                    ? 'border-[#111111] bg-[#111111] text-white'
+                    : 'border-[#dddddd] bg-white text-[#5f5f5f]'
+                } ${existingReview ? 'cursor-default' : 'hover:bg-[#faf7f2]'}`}
+              >
+                {tag}
+              </button>
+            ))}
+          </div>
+
+          <textarea
+            value={reviewComment}
+            onChange={(event) => setReviewComment(event.target.value)}
+            disabled={Boolean(existingReview)}
+            placeholder="Tell other clients what went well during your shoot."
+            rows={5}
+            className="mt-5 w-full rounded-[1.5rem] border border-[#dddddd] bg-white px-5 py-4 text-sm text-[#111111] outline-none transition focus:border-[#111111] disabled:bg-[#fafafa]"
+          />
+
+          {reviewStatusMessage ? (
+            <p className="mt-4 text-sm font-semibold text-[#20794a]">{reviewStatusMessage}</p>
+          ) : null}
+
+          {!existingReview ? (
+            <button
+              type="button"
+              onClick={handleSubmitReview}
+              className="mt-5 rounded-full bg-[#111111] px-6 py-3 text-sm font-semibold text-white transition hover:bg-black"
+            >
+              Submit Review
+            </button>
+          ) : null}
+        </section>
+      ) : null}
     </div>
   )
 }

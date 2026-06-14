@@ -47,6 +47,22 @@ function buildCombinedSpecialties(savedProfile = {}, creator = {}) {
   return combinedSpecialties
 }
 
+function getPhotographerReviews(user) {
+  return Array.isArray(user?.receivedReviews) ? user.receivedReviews.filter(Boolean) : []
+}
+
+function getAverageRating(reviews = [], fallback = 5) {
+  const numericRatings = reviews
+    .map((review) => Number(review?.rating || 0))
+    .filter((rating) => Number.isFinite(rating) && rating > 0)
+
+  if (!numericRatings.length) {
+    return fallback
+  }
+
+  return Math.round((numericRatings.reduce((total, rating) => total + rating, 0) / numericRatings.length) * 10) / 10
+}
+
 export function getLinkedPhotographerUser(users, creator) {
   if (creator?.linkedUser) {
     return creator.linkedUser
@@ -68,6 +84,7 @@ export function getLinkedPhotographerUser(users, creator) {
 export function getPhotographerPublicProfile(creator, users = []) {
   const linkedUser = getLinkedPhotographerUser(users, creator)
   const savedProfile = linkedUser?.photographerProfile || {}
+  const reviews = getPhotographerReviews(linkedUser)
   const specialties = buildCombinedSpecialties(savedProfile, creator)
   const coverPhoto = pickMeaningfulValue(savedProfile.coverPhoto, creator.coverPhoto, creator.portfolioSamples?.[0], creator.imageUrl, defaultProfilePhoto)
   const profilePhoto = pickMeaningfulValue(creator.profilePhoto, linkedUser?.profileImageUrl, savedProfile.profilePhoto, creator.imageUrl, defaultProfilePhoto)
@@ -110,7 +127,8 @@ export function getPhotographerPublicProfile(creator, users = []) {
     tiktok: savedProfile.tiktok || '',
     youtube: savedProfile.youtube || '',
     behance: savedProfile.behance || '',
-    rating: creator.rating,
+    rating: getAverageRating(reviews, creator.rating),
+    reviews,
     serviceType: creator.serviceType,
     styles: parseStyles(photographyStyle, creator.styles || []),
     updatedAt: savedProfile.updatedAt || '',

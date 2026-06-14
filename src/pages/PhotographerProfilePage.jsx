@@ -176,7 +176,7 @@ function PhotographerProfilePage() {
 
             <div className="mt-6 grid gap-3 rounded-[1.6rem] border border-[#ece6df] bg-[#fffdfa] p-4 shadow-[0_10px_28px_rgba(73,56,37,0.04)] sm:grid-cols-2">
               <Detail label="Starting price" value={`S$ ${profile.startingPrice.toLocaleString()}`} icon={<MoneyIcon />} />
-              <Detail label="Rating" value={`${profile.rating.toFixed(1)} / 5`} icon={<StarOutlineIcon />} />
+              <Detail label="Rating" value={buildRatingLabel(profile)} icon={<StarOutlineIcon />} />
               <Detail label="Specialties" value={profile.specialties.join(', ')} icon={<SparklesIcon />} />
               <Detail label="Style" value={profile.styles.join(', ')} icon={<StyleIcon />} />
             </div>
@@ -403,6 +403,59 @@ function PhotographerProfilePage() {
           </div>
         </div>
       </section>
+
+      {profile.reviews?.length ? (
+        <section className="mt-5 rounded-[2rem] border border-[#ece6df] bg-white px-4 py-4 shadow-[0_18px_48px_rgba(73,56,37,0.06)] sm:px-5 sm:py-5">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <h2 className="font-display text-[2rem] leading-none text-[#111111]">Reviews</h2>
+              <p className="mt-1 text-sm text-[#6b655d]">
+                {profile.rating.toFixed(1)} / 5 from {profile.reviews.length} client review{profile.reviews.length === 1 ? '' : 's'}
+              </p>
+            </div>
+          </div>
+
+          <div className="mt-5 grid gap-4 xl:grid-cols-3">
+            {profile.reviews.slice(0, 3).map((review) => (
+              <article
+                key={review.id}
+                className="rounded-[1.5rem] border border-[#ece6df] bg-white p-5 shadow-[0_14px_34px_rgba(73,56,37,0.05)]"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    {review.clientImageUrl ? (
+                      <img src={review.clientImageUrl} alt={review.clientName} className="h-11 w-11 rounded-full object-cover" />
+                    ) : (
+                      <div className="flex h-11 w-11 items-center justify-center rounded-full bg-[#111111] text-sm font-semibold text-white">
+                        {getInitials(review.clientName)}
+                      </div>
+                    )}
+                    <div>
+                      <p className="text-sm font-semibold text-[#111111]">{review.clientName}</p>
+                      <p className="mt-1 text-xs uppercase tracking-[0.14em] text-[#7d7467]">{formatReviewDate(review.createdAt)}</p>
+                    </div>
+                  </div>
+                  <span className="rounded-full bg-[#fff6df] px-3 py-1 text-sm font-semibold text-[#a76b00]">
+                    {review.rating}.0
+                  </span>
+                </div>
+
+                <p className="mt-4 text-sm leading-7 text-[#4f4a43]">{review.comment}</p>
+
+                {review.tags?.length ? (
+                  <div className="mt-4 flex flex-wrap gap-2">
+                    {review.tags.map((tag) => (
+                      <span key={tag} className="rounded-full border border-[#ece6df] bg-[#faf7f2] px-3 py-1 text-xs font-semibold text-[#6b655d]">
+                        {tag}
+                      </span>
+                    ))}
+                  </div>
+                ) : null}
+              </article>
+            ))}
+          </div>
+        </section>
+      ) : null}
     </div>
   )
 }
@@ -450,6 +503,34 @@ function buildExperienceLabel(profile) {
   }
 
   return 'Experienced photographer'
+}
+
+function buildRatingLabel(profile) {
+  const reviewCount = Array.isArray(profile?.reviews) ? profile.reviews.length : 0
+  return `${profile.rating.toFixed(1)} / 5${reviewCount ? ` (${reviewCount} review${reviewCount === 1 ? '' : 's'})` : ''}`
+}
+
+function getInitials(name = '') {
+  return String(name)
+    .trim()
+    .split(' ')
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0])
+    .join('')
+    .toUpperCase() || 'PM'
+}
+
+function formatReviewDate(value) {
+  if (!value) {
+    return 'Recent review'
+  }
+
+  return new Date(value).toLocaleDateString('en-SG', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  })
 }
 
 function buildPackageDeliverables(packageItem) {
