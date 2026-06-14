@@ -1,7 +1,8 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { findMarketplacePhotographer } from '../lib/photographerDirectory'
+import { fetchPortfolioImagesByPhotographer } from '../lib/portfolioImages'
 import { getPhotographerPublicProfile } from '../lib/photographerProfiles'
 import usePageTitle from '../hooks/usePageTitle'
 
@@ -12,9 +13,11 @@ function PhotographerProfilePage() {
   const creator = findMarketplacePhotographer(users, creatorId, publicPhotographerProfiles)
   const profile = creator ? getPhotographerPublicProfile(creator, users) : null
   const [visibleMonth, setVisibleMonth] = useState(() => startOfMonth(new Date()))
+  const [portfolioRows, setPortfolioRows] = useState([])
   const publicPackages = [...(profile?.linkedUser?.photographerPackages || [])]
     .filter((item) => item.isVisible)
     .sort((first, second) => (first.displayOrder || 0) - (second.displayOrder || 0))
+  const portfolioImages = useMemo(() => buildPublicPortfolioImages(creator, profile, portfolioRows), [creator, profile, portfolioRows])
   const availabilityDays = useMemo(() => buildCalendarDays(visibleMonth), [visibleMonth])
   const blockedDates = Array.isArray(profile?.blockedDates) ? profile.blockedDates : []
   const bookedDates = Array.isArray(profile?.bookedDates) ? profile.bookedDates : []
@@ -24,6 +27,39 @@ function PhotographerProfilePage() {
   })
 
   usePageTitle(profile ? `${profile.name} | PhotoMatch` : 'Photographer Profile | PhotoMatch')
+
+  useEffect(() => {
+    let isCancelled = false
+
+    async function loadPortfolioRows() {
+      const photographerId = creator?.userId || creator?.id
+
+      if (!photographerId) {
+        if (!isCancelled) {
+          setPortfolioRows([])
+        }
+        return
+      }
+
+      try {
+        const images = await fetchPortfolioImagesByPhotographer(photographerId)
+
+        if (!isCancelled) {
+          setPortfolioRows(groupPortfolioImagesByEventType(images, profile?.name || creator?.name || 'Photographer'))
+        }
+      } catch {
+        if (!isCancelled) {
+          setPortfolioRows([])
+        }
+      }
+    }
+
+    void loadPortfolioRows()
+
+    return () => {
+      isCancelled = true
+    }
+  }, [creator?.id, creator?.name, creator?.userId, profile?.name])
 
   if (!creator) {
     return (
@@ -156,6 +192,27 @@ function PhotographerProfilePage() {
           </div>
         </div>
       </div>
+
+      {portfolioImages.length ? (
+        <section className="mt-12">
+          <p className="mb-6 text-sm font-semibold uppercase tracking-[0.24em] text-soft-ink">Portfolio</p>
+          <div className="columns-1 gap-4 sm:columns-2 xl:columns-3">
+            {portfolioImages.map((image, index) => (
+              <figure
+                key={`${image}-${index}`}
+                className="mb-4 break-inside-avoid overflow-hidden rounded-[1.8rem] shadow-[0_16px_40px_rgba(0,0,0,0.08)]"
+              >
+                <img
+                  src={image}
+                  alt={`${profile.name} portfolio sample ${index + 1}`}
+                  className="w-full object-cover"
+                  loading="lazy"
+                />
+              </figure>
+            ))}
+          </div>
+        </section>
+      ) : null}
 
       <section className="mt-12 rounded-[2.4rem] border border-[color:var(--color-stroke)] bg-white/78 p-8 shadow-[0_20px_60px_rgba(73,56,37,0.08)] sm:p-10">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
@@ -374,6 +431,73 @@ function buildPackageDeliverables(packageItem) {
   }
 
   return deliverables.length ? deliverables.join(', ') : 'Not provided'
+}
+
+function buildPublicPortfolioImages(creator, profile, portfolioRows = []) {
+  const fetchedRowImages = portfolioRows
+    .flatMap((row) => (Array.isArray(row?.photos) ? row.photos : []))
+    .map((photo) => photo?.image)
+    .filter(Boolean)
+  const collectionImages = extractPortfolioCollectionImages(profile?.linkedUser)
+  const rowImages = Array.isArray(creator?.portfolioRowImages) ? creator.portfolioRowImages : []
+  const excludedImages = new Set([creator?.coverPhoto, creator?.profilePhoto, profile?.coverPhoto, profile?.profilePhoto].filter(Boolean))
+
+  return [...new Set([...fetchedRowImages, ...collectionImages, ...rowImages])]
+    .filter((image) => Boolean(image) && !excludedImages.has(image))
+    .slice(0, 6)
+}
+
+function groupPortfolioImagesByEventType(images, photographerName) {
+  const groupedRows = new Map()
+
+  images.forEach((image) => {
+    const groupKey = `${image.photographerId}::${String(image.eventType || '').toLowerCase()}`
+    const existingRow = groupedRows.get(groupKey)
+
+    if (!existingRow) {
+      groupedRows.set(groupKey, {
+        collectionId: groupKey,
+        ownerUserId: image.photographerId,
+        eventType: image.eventType,
+        name: image.title || image.eventType,
+        description: image.caption || '',
+        photographerNames: [photographerName],
+        photos: [buildPortfolioPhotoCard(image, photographerName)],
+      })
+      return
+    }
+
+    existingRow.photos.push(buildPortfolioPhotoCard(image, photographerName))
+
+    if (!existingRow.description && image.caption) {
+      existingRow.description = image.caption
+    }
+  })
+
+  return Array.from(groupedRows.values())
+}
+
+function buildPortfolioPhotoCard(image, photographerName) {
+  return {
+    id: image.id,
+    image: image.imageUrl,
+    title: image.title || image.eventType || 'Portfolio image',
+    photographer: photographerName,
+  }
+}
+
+function extractPortfolioCollectionImages(user) {
+  const collections = Array.isArray(user?.portfolioCollections)
+    ? user.portfolioCollections
+    : Array.isArray(user?.photographerProfile?.portfolioCollections)
+      ? user.photographerProfile.portfolioCollections
+      : []
+
+  return collections.flatMap((collection) =>
+    (Array.isArray(collection?.photos) ? collection.photos : [])
+      .map((photo) => photo?.url || photo?.previewUrl || photo?.src)
+      .filter(Boolean),
+  )
 }
 
 function startOfMonth(date) {
