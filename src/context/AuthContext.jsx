@@ -1112,6 +1112,28 @@ export function AuthProvider({ children }) {
     }
   }, [])
 
+  useEffect(() => {
+    function handleStorageSync(event) {
+      if (event.key !== USERS_KEY && event.key !== CURRENT_USER_KEY) {
+        return
+      }
+
+      if (event.key === USERS_KEY) {
+        setUsers(readUsers())
+      }
+
+      if (event.key === CURRENT_USER_KEY) {
+        setCurrentUserId(readCurrentUserId())
+      }
+    }
+
+    window.addEventListener('storage', handleStorageSync)
+
+    return () => {
+      window.removeEventListener('storage', handleStorageSync)
+    }
+  }, [])
+
   const currentUser = useMemo(
     () => users.find((user) => user.id === currentUserId) || null,
     [currentUserId, users],
@@ -2259,9 +2281,19 @@ export function AuthProvider({ children }) {
 
     const nextStatus = ['confirmed', 'completed', 'cancelled'].includes(status) ? status : 'confirmed'
     const updatedAt = new Date().toISOString()
+    const sourceBooking =
+      users.flatMap((user) => user.bookings || []).find((booking) => booking.id === bookingId) || null
+
+    if (!sourceBooking) {
+      return null
+    }
+
+    const targetConversationId = sourceBooking.conversationId
 
     const nextUsers = users.map((user) => {
-      const targetBooking = (user.bookings || []).find((booking) => booking.id === bookingId)
+      const targetBooking = (user.bookings || []).find(
+        (booking) => booking.id === bookingId || booking.conversationId === targetConversationId,
+      )
 
       if (!targetBooking) {
         return user
@@ -2285,7 +2317,7 @@ export function AuthProvider({ children }) {
       return {
         ...user,
         bookings: (user.bookings || []).map((booking) =>
-          booking.id === bookingId
+          booking.id === bookingId || booking.conversationId === targetConversationId
             ? {
                 ...booking,
                 status: nextStatus,
@@ -2296,7 +2328,7 @@ export function AuthProvider({ children }) {
             : booking,
         ),
         conversations: (user.conversations || []).map((conversation) =>
-          conversation.id === targetBooking.conversationId
+          conversation.id === targetConversationId
             ? {
                 ...conversation,
                 updatedAt,
@@ -2306,7 +2338,7 @@ export function AuthProvider({ children }) {
             : conversation,
         ),
         quoteRequests: (user.quoteRequests || []).map((request) =>
-          request.conversationId === targetBooking.conversationId
+          request.conversationId === targetConversationId
             ? {
                 ...request,
                 stage: nextConversationStage,

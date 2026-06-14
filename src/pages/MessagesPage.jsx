@@ -192,6 +192,7 @@ function MessagesPage() {
     startConversation,
     updateConversationDetails,
     updateConversationStage,
+    createBookingFromConversation,
     updateBookingStatus,
   } = useAuth()
   const [selectedConversationId, setSelectedConversationId] = useState(null)
@@ -216,6 +217,7 @@ function MessagesPage() {
   const [searchQuery, setSearchQuery] = useState('')
   const composeAttachmentInputRef = useRef(null)
   const replyAttachmentInputRef = useRef(null)
+  const repairedConversationIdsRef = useRef(new Set())
 
   useEffect(() => {
     const nextConversations = currentUser?.conversations || []
@@ -379,6 +381,30 @@ function MessagesPage() {
 
     setQuoteDraft(buildQuoteDraftSeed(selectedConversation.details))
   }, [selectedConversation])
+
+  useEffect(() => {
+    if (!selectedConversation || selectedBooking) {
+      return
+    }
+
+    if (repairedConversationIdsRef.current.has(selectedConversation.id)) {
+      return
+    }
+
+    const shouldRepairBooking =
+      selectedConversation.stage === 'Shoot Prep' ||
+      selectedConversation.stage === 'Finished' ||
+      selectedConversation.bookingStatus === 'confirmed' ||
+      selectedConversation.bookingStatus === 'completed' ||
+      selectedConversation.details?.pendingQuote?.status === 'accepted'
+
+    if (!shouldRepairBooking) {
+      return
+    }
+
+    repairedConversationIdsRef.current.add(selectedConversation.id)
+    createBookingFromConversation(selectedConversation.id)
+  }, [createBookingFromConversation, selectedBooking, selectedConversation])
 
   if (!currentUser) {
     return (
@@ -1565,7 +1591,16 @@ function MessagesPage() {
                     </p>
 
                     {currentUser.role === 'photographer' ? (
-                      <div className="mt-5 flex justify-end">
+                      <div className="mt-5 flex flex-wrap justify-end gap-3">
+                        {selectedBooking ? (
+                          <button
+                            type="button"
+                            onClick={() => navigate(`/booking-confirmation/${selectedBooking.id}`)}
+                            className="rounded-full bg-[#111111] px-5 py-3 text-sm font-semibold text-white transition hover:bg-black"
+                          >
+                            View booking
+                          </button>
+                        ) : null}
                         <button
                           type="button"
                           onClick={() => navigate(`/photoshoot-prep/${selectedConversation.id}`)}
