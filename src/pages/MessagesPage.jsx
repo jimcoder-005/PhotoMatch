@@ -977,15 +977,14 @@ function MessagesPage() {
   }
 
   return (
-    <div className="mx-auto max-w-[96rem] px-4 py-10 lg:px-8 lg:py-12">
-      <div className="mb-8">
-        <h1 className="font-display text-[3.1rem] leading-[0.95] text-[#111111] sm:text-[4rem]">Messages</h1>
-        <p className="mt-3 text-base leading-7 text-[#666666]">Manage enquiries and bookings in one place.</p>
-      </div>
-
+    <div className="mx-auto max-w-[96rem] px-4 py-4 lg:px-8 lg:py-5">
       <section className="overflow-hidden rounded-[2.4rem] border border-[rgba(17,17,17,0.08)] bg-[radial-gradient(circle_at_top_left,rgba(255,255,255,0.98),rgba(246,246,246,0.96))] shadow-[0_24px_80px_rgba(17,17,17,0.06)]">
         <div className="grid min-h-[78vh] lg:grid-cols-[23rem_minmax(0,1fr)]">
           <aside className="border-b border-[rgba(17,17,17,0.08)] bg-[linear-gradient(180deg,#ffffff_0%,#fafafa_100%)] p-5 lg:border-b-0 lg:border-r lg:p-7">
+            <div className="mb-5">
+              <h1 className="font-display text-[2.5rem] leading-none text-[#111111] sm:text-[3rem]">Message</h1>
+            </div>
+
             <div className="flex items-start justify-between gap-4">
               <div>
                 <p className="text-sm font-semibold uppercase tracking-[0.3em] text-[#111111]">Inbox</p>
@@ -1271,46 +1270,36 @@ function MessagesPage() {
                 </div>
               </>
             ) : selectedConversation ? (
-              <div className="grid min-h-[78vh] xl:grid-cols-[minmax(0,1fr)_18rem]">
+              <div className="grid min-h-[78vh] xl:grid-cols-[minmax(0,1fr)_17rem]">
                 <div className="flex min-w-0 flex-col">
-                  <div className="border-b border-[rgba(17,17,17,0.08)] bg-white px-6 py-4 lg:px-8">
-                    <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
-                      <div className="flex items-center gap-4">
-                        <ConversationAvatar
-                          src={getConversationPeerImage(selectedConversation, currentUser, users)}
-                          alt={getConversationPeerName(selectedConversation, currentUser)}
-                          initials={getInitials(getConversationPeerName(selectedConversation, currentUser))}
-                          className="h-14 w-14"
-                          fallbackClassName="bg-[#111111] text-white"
-                        />
-                        <div className="flex flex-wrap items-center gap-3">
+                  <div className="border-b border-[rgba(17,17,17,0.08)] bg-[linear-gradient(180deg,#ffffff_0%,#fcfcfc_100%)] px-6 py-5 lg:px-8">
+                    <div className="flex flex-col gap-5">
+                      <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
+                        <div className="flex items-center gap-4">
+                          <ConversationAvatar
+                            src={getConversationPeerImage(selectedConversation, currentUser, users)}
+                            alt={getConversationPeerName(selectedConversation, currentUser)}
+                            initials={getInitials(getConversationPeerName(selectedConversation, currentUser))}
+                            className="h-14 w-14"
+                            fallbackClassName="bg-[#111111] text-white"
+                          />
                           <div>
-                            <p className="text-sm font-semibold uppercase tracking-[0.3em] text-[#111111]">Conversation</p>
-                            <h2 className="mt-1 font-display text-[2.35rem] leading-none text-[#111111]">
+                            <p className="text-xs font-semibold uppercase tracking-[0.28em] text-[#6b6b6b]">Conversation</p>
+                            <h2 className="mt-1 font-display text-[2.05rem] leading-none text-[#111111] sm:text-[2.3rem]">
                               {getConversationPeerName(selectedConversation, currentUser)}
                             </h2>
-                            <p className="mt-1 text-base text-[#6b6b6b]">
+                            <p className="mt-2 text-sm font-medium text-[#6b6b6b]">
                               {selectedConversation.details?.shootType || 'Photography shoot'}
                             </p>
                           </div>
-                          <button
-                            type="button"
-                            onClick={handleDeleteConversation}
-                            className="rounded-full border border-[#d9d9d9] bg-[#fafafa] px-5 py-3 text-sm font-semibold text-[#111111] transition hover:bg-[#f1f1f1]"
-                          >
-                            Delete Conversation
-                          </button>
                         </div>
-                      </div>
 
-                      <div className="rounded-[1.4rem] border border-[#e7e7e7] bg-white px-5 py-3 shadow-[0_10px_24px_rgba(17,17,17,0.04)]">
-                        <p className="text-xs font-semibold uppercase tracking-[0.24em] text-[#111111]">Status</p>
-                        {currentUser.role === 'photographer' ? (
-                          <div className="mt-2">
+                        <div className="flex flex-wrap items-center gap-3">
+                          {currentUser.role === 'photographer' ? (
                             <select
                               value={currentStage}
                               onChange={(event) => handleStageSelectChange(event.target.value)}
-                              className={`w-full rounded-full border px-4 py-3 text-sm font-semibold outline-none transition ${getStageSelectClassName(currentStage)}`}
+                              className={`min-w-[13rem] rounded-full border px-4 py-3 text-sm font-semibold outline-none transition ${getStageSelectClassName(currentStage)}`}
                             >
                               {REQUEST_STAGES.map((stage) => (
                                 <option key={stage} value={stage}>
@@ -1318,50 +1307,61 @@ function MessagesPage() {
                                 </option>
                               ))}
                             </select>
-                          </div>
-                        ) : (
-                          <p className={`mt-3 inline-flex rounded-full border px-4 py-2 text-sm font-semibold ${getStageSelectClassName(currentStage)}`}>
-                            Status: {getStageDisplayLabel(currentStage)}
-                          </p>
-                        )}
+                          ) : (
+                            <p className={`inline-flex rounded-full border px-4 py-2.5 text-sm font-semibold ${getStageSelectClassName(currentStage)}`}>
+                              {getStageDisplayLabel(currentStage)}
+                            </p>
+                          )}
+                          <button
+                            type="button"
+                            onClick={handleDeleteConversation}
+                            className="rounded-full border border-[#d9d9d9] bg-white px-4 py-2.5 text-sm font-semibold text-[#111111] transition hover:bg-[#f5f5f5]"
+                          >
+                            Delete
+                          </button>
+                        </div>
                       </div>
-                    </div>
 
-                    {deleteStatus ? <p className="mt-4 text-sm font-semibold text-[#5a5a5a]">{deleteStatus}</p> : null}
-                    {quoteSuccessMessage ? <p className="mt-4 rounded-2xl border border-[#d9d9d9] bg-[#f8f8f8] px-4 py-3 text-sm font-semibold text-[#111111]">{quoteSuccessMessage}</p> : null}
-                  </div>
-
-                  <div className="border-b border-[rgba(17,17,17,0.08)] bg-white px-6 py-3 lg:px-8">
-                    <div className="rounded-[1.55rem] border border-[#ececec] bg-white px-5 py-4">
-                      <div className="flex flex-wrap items-center justify-center gap-3">
+                      <div className="flex flex-wrap items-center gap-3 rounded-[1.4rem] border border-[#ececec] bg-white/80 px-4 py-3">
                         {REQUEST_STAGES.map((stage, index) => {
                           const isActive = currentStage === stage
 
                           return (
                             <div key={stage} className="flex items-center gap-3">
                               <span
-                                className={`rounded-full border px-5 py-2 text-sm font-semibold ${
+                                className={`rounded-full border px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.12em] ${
                                   isActive
                                     ? getStageSelectClassName(stage)
-                                    : 'border-[#e3e3e3] bg-white text-[#4f4f4f]'
+                                    : 'border-[#e3e3e3] bg-white text-[#6b6b6b]'
                                 }`}
                               >
                                 {getStageDisplayLabel(stage)}
                               </span>
-                              {index < REQUEST_STAGES.length - 1 ? <span className="text-[#8b8b8b]">→</span> : null}
+                              {index < REQUEST_STAGES.length - 1 ? <span className="text-[#b0b0b0]">→</span> : null}
                             </div>
                           )
                         })}
                       </div>
-                    </div>
-                  </div>
 
-                  <div className="min-h-0 flex-1 bg-[#fbfbfb] px-6 py-6 lg:px-8">
-                    <div className="min-h-[32rem] rounded-[2rem] border border-[#ececec] bg-white px-6 py-6 sm:px-7">
-                      <div className="space-y-6">
+                      <div className="flex flex-wrap gap-3 text-sm text-[#6b6b6b]">
+                        {buildSidebarDetails(selectedConversation, selectedBooking).slice(0, 3).map((item) => (
+                          <div key={item.label} className="rounded-full border border-[#ececec] bg-white px-4 py-2">
+                            <span className="font-semibold text-[#111111]">{item.label}:</span> {item.value}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                    
+                    {deleteStatus ? <p className="mt-4 text-sm font-semibold text-[#5a5a5a]">{deleteStatus}</p> : null}
+                    {quoteSuccessMessage ? <p className="mt-4 rounded-2xl border border-[#d9d9d9] bg-[#f8f8f8] px-4 py-3 text-sm font-semibold text-[#111111]">{quoteSuccessMessage}</p> : null}
+                  </div>
+ 
+                  <div className="min-h-0 flex-1 bg-[linear-gradient(180deg,#fafafa_0%,#f6f6f6_100%)] px-6 py-6 lg:px-8">
+                    <div className="min-h-[32rem] rounded-[2rem] border border-[#ececec] bg-white px-6 py-6 shadow-[0_18px_42px_rgba(17,17,17,0.04)] sm:px-7">
+                      <div className="mx-auto max-w-[46rem] space-y-7">
                         {selectedConversation.messages.map((message) => (
                           <div key={message.id} className={`flex ${message.sender === currentUser.role ? 'justify-end' : 'justify-start'}`}>
-                            <div className={`flex max-w-[52rem] items-end gap-4 ${message.sender === currentUser.role ? 'flex-row-reverse' : ''}`}>
+                            <div className={`flex max-w-[44rem] items-end gap-3 ${message.sender === currentUser.role ? 'flex-row-reverse' : ''}`}>
                               <ConversationAvatar
                                 src={message.sender === currentUser.role ? currentUser.profileImageUrl : getConversationPeerImage(selectedConversation, currentUser, users)}
                                 alt={message.sender === currentUser.role ? currentUser.name : getConversationPeerName(selectedConversation, currentUser)}
@@ -1374,7 +1374,7 @@ function MessagesPage() {
                                 className={`rounded-[1.8rem] px-6 py-5 text-sm leading-7 shadow-[0_10px_24px_rgba(17,17,17,0.05)] ${
                                   message.sender === currentUser.role
                                     ? 'rounded-br-md bg-[#111111] text-white'
-                                    : 'rounded-bl-md border border-[#ededed] bg-white text-[#111111]'
+                                    : 'rounded-bl-md border border-[#ededed] bg-[#fcfcfc] text-[#111111]'
                                 }`}
                               >
                                 {message.kind === 'quote' ? (
@@ -1568,14 +1568,8 @@ function MessagesPage() {
 
                 <aside className="border-t border-[rgba(17,17,17,0.08)] bg-[#fcfcfc] px-5 py-5 xl:border-l xl:border-t-0">
                   <div className="rounded-[2rem] border border-[#ececec] bg-white p-5 shadow-[0_10px_24px_rgba(17,17,17,0.04)]">
-                    <p className="text-sm font-semibold uppercase tracking-[0.24em] text-[#111111]">Status</p>
-                    <div className="mt-4">
-                      <span className={`inline-flex rounded-full border px-4 py-2 text-sm font-semibold ${getStageSelectClassName(currentStage)}`}>
-                        Status: {getStageDisplayLabel(currentStage)}
-                      </span>
-                    </div>
-
-                    <div className="mt-6 space-y-5">
+                    <p className="text-sm font-semibold uppercase tracking-[0.24em] text-[#111111]">Booking details</p>
+                    <div className="mt-5 space-y-5">
                       {buildSidebarDetails(selectedConversation, selectedBooking).map((item) => (
                         <div key={item.label} className="border-b border-[#f0f0f0] pb-4 last:border-b-0 last:pb-0">
                           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#7a7a7a]">{item.label}</p>
