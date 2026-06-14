@@ -15,9 +15,14 @@ function PhotographerDashboardPage() {
   const [accountEmail, setAccountEmail] = useState(currentUser?.email || '')
   const [accountPhone, setAccountPhone] = useState(currentUser?.phone || '')
   const [saveMessage, setSaveMessage] = useState('')
-  const upcomingBookings = (currentUser?.bookings || []).filter((booking) => booking.status === 'confirmed')
-  const completedBookings = (currentUser?.bookings || []).filter((booking) => booking.status === 'completed')
-  const totalBookings = (currentUser?.bookings || []).length
+  const photographerBookings = (currentUser?.bookings || []).filter(
+    (booking) =>
+      booking.photographerUserId === currentUser?.id ||
+      booking.photographerId === currentUser?.id,
+  )
+  const upcomingBookings = photographerBookings.filter((booking) => booking.status === 'confirmed')
+  const completedBookings = photographerBookings.filter((booking) => booking.status === 'completed')
+  const totalBookings = photographerBookings.length
 
   useEffect(() => {
     setAccountName(currentUser?.name || '')
@@ -307,7 +312,7 @@ function BookingDashboardCard({ booking }) {
         <p><span className="font-semibold text-ink">Time:</span> {booking.startTime || 'Not provided'}</p>
         <p><span className="font-semibold text-ink">Location:</span> {booking.location || 'Not provided'}</p>
         <p><span className="font-semibold text-ink">Package:</span> {booking.packageName || 'Custom quote'}</p>
-        <p><span className="font-semibold text-ink">Final price:</span> {`S$ ${Number(booking.finalPrice || 0).toLocaleString()}`}</p>
+        <p><span className="font-semibold text-ink">Final price:</span> {formatDashboardMoney(booking.finalPrice)}</p>
       </div>
       <Link
         to={`/booking-confirmation/${booking.id}`}
@@ -317,6 +322,16 @@ function BookingDashboardCard({ booking }) {
       </Link>
     </div>
   )
+}
+
+function formatDashboardMoney(value) {
+  const amount = Number(String(value ?? '').replace(/[^0-9.]/g, ''))
+
+  if (!Number.isFinite(amount) || amount <= 0) {
+    return 'To be confirmed'
+  }
+
+  return `S$ ${amount.toLocaleString()}`
 }
 
 const inputClassName =

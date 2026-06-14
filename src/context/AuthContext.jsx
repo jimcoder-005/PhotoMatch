@@ -2013,13 +2013,17 @@ export function AuthProvider({ children }) {
         : null
 
     const nextUsers = users.map((user) => {
+      const isParticipant =
+        user.id === sourceConversation.photographerUserId ||
+        user.id === sourceConversation.clientUserId
+
       const existingBooking = acceptedBooking
         ? (user.bookings || []).find((booking) => booking.conversationId === conversationId)
         : null
 
       return {
         ...user,
-        bookings: acceptedBooking
+        bookings: acceptedBooking && isParticipant
           ? existingBooking
             ? (user.bookings || []).map((booking) =>
                 booking.conversationId === conversationId

@@ -25,6 +25,11 @@ function ClientDashboardPage() {
   )
   const requests = currentUser?.smartMatchRequests || []
   const requestRecords = currentUser?.conversations || []
+  const bookingRecords = [...(currentUser?.bookings || [])].sort(
+    (left, right) =>
+      new Date(right.updatedAt || right.createdAt || 0).getTime() -
+      new Date(left.updatedAt || left.createdAt || 0).getTime(),
+  )
 
   function getSavedCreatorProfileImage(creator) {
     const linkedUser = users.find(
@@ -269,52 +274,60 @@ function ClientDashboardPage() {
           </DashboardCard>
 
           <DashboardCard
-            title="Request Summary"
-            description="See where each photographer conversation currently stands before you continue it inside Messages."
+            title="Booking Summary"
+            description="Review the quotation details your photographer confirmed before you continue inside Messages."
             className="lg:col-span-2"
           >
-            {requestRecords.length > 0 ? (
+            {bookingRecords.length > 0 ? (
               <div className="space-y-3">
-                {requestRecords.slice(0, 6).map((request) => {
-                  const details = request.details || {}
-                  const stage = normalizeConversationStage(request.stage)
+                {bookingRecords.slice(0, 6).map((booking) => {
+                  const relatedConversation = requestRecords.find(
+                    (conversation) => conversation.id === booking.conversationId,
+                  )
+                  const stage = relatedConversation
+                    ? normalizeConversationStage(relatedConversation.stage)
+                    : normalizeBookingStatus(booking.status)
                   const photographerImage =
-                    request.photographerImageUrl ||
+                    booking.photographerImageUrl ||
                     users.find(
                       (user) =>
                         user.role === 'photographer' &&
                         user.profileImageUrl &&
-                        (user.linkedCreatorId === request.photographerId || user.name === request.photographerName),
+                        (user.linkedCreatorId === booking.photographerId || user.name === booking.photographerName),
                     )?.profileImageUrl ||
-                    photographers.find((creator) => creator.id === request.photographerId)?.imageUrl ||
+                    photographers.find((creator) => creator.id === booking.photographerId)?.imageUrl ||
                     defaultProfileImage
 
                   return (
                     <div
-                      key={request.id}
+                      key={booking.id}
                       className="rounded-[1.6rem] border border-[color:var(--color-stroke)] bg-white px-4 py-4 shadow-[0_10px_24px_rgba(43,36,31,0.06)]"
                     >
                       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
                         <div className="flex items-start gap-4">
                           <img
                             src={photographerImage}
-                            alt={request.photographerName}
+                            alt={booking.photographerName}
                             className="h-14 w-14 rounded-full object-cover shadow-[0_10px_24px_rgba(43,36,31,0.12)]"
                           />
                           <div>
-                            <p className="text-lg font-semibold text-ink">{request.photographerName}</p>
+                            <p className="text-lg font-semibold text-ink">{booking.photographerName}</p>
                             <div className="mt-2 space-y-1 text-sm text-soft-ink">
                               <p>
                                 <span className="font-semibold text-ink">Type of shoot:</span>{' '}
-                                {details.shootType || 'General shoot request'}
+                                {booking.shootType || 'Photography shoot'}
                               </p>
                               <p>
                                 <span className="font-semibold text-ink">Date:</span>{' '}
-                                {details.date || 'Flexible date'}
+                                {booking.shootDate || 'Flexible date'}
+                              </p>
+                              <p>
+                                <span className="font-semibold text-ink">Package:</span>{' '}
+                                {booking.packageName || 'Custom quote'}
                               </p>
                               <p>
                                 <span className="font-semibold text-ink">Price:</span>{' '}
-                                {details.budget || 'Budget not shared yet'}
+                                {formatDashboardMoney(booking.finalPrice)}
                               </p>
                             </div>
                           </div>
@@ -326,23 +339,30 @@ function ClientDashboardPage() {
                             {stage}
                           </span>
                           <p className="mt-2 text-sm text-soft-ink">
-                            Updated {formatDashboardDate(request.updatedAt || request.latestAt)}
+                            Updated {formatDashboardDate(booking.updatedAt || booking.createdAt)}
                           </p>
                         </div>
                       </div>
 
                       <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                         <p className="text-sm text-soft-ink">
-                          Status changes now happen inside the Messages page for this conversation.
+                          Booking updates continue inside the Messages page for this conversation.
                         </p>
                         <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
                           <button
                             type="button"
-                            onClick={() => handleViewMessages(request)}
+                            onClick={() => handleViewMessages({ id: booking.conversationId })}
                             className="rounded-full border border-[color:var(--color-stroke)] bg-white px-5 py-3 text-sm font-semibold text-ink transition hover:bg-sand"
                           >
                             View Messages
                           </button>
+                          <Link
+                            to={`/booking-confirmation/${booking.id}`}
+                            className="rounded-full bg-olive px-5 py-3 text-center text-sm font-semibold text-white no-underline transition hover:bg-[#46523f] hover:text-white visited:text-white"
+                            style={{ color: '#ffffff' }}
+                          >
+                            View Booking
+                          </Link>
                         </div>
                       </div>
                     </div>
@@ -350,7 +370,7 @@ function ClientDashboardPage() {
                 })}
               </div>
             ) : (
-              <EmptyState text="No requests yet. Start a conversation with a photographer to begin tracking your pipeline." />
+              <EmptyState text="No confirmed bookings yet. Accept a photographer quote to see your booking summary here." />
             )}
           </DashboardCard>
 
@@ -468,6 +488,28 @@ function normalizeConversationStage(stage) {
   }
 
   return 'Quoting'
+}
+
+function normalizeBookingStatus(status) {
+  if (status === 'completed') {
+    return 'Finished'
+  }
+
+  if (status === 'cancelled') {
+    return 'Cancelled'
+  }
+
+  return 'Shoot Prep'
+}
+
+function formatDashboardMoney(value) {
+  const amount = Number(String(value ?? '').replace(/[^0-9.]/g, ''))
+
+  if (!Number.isFinite(amount) || amount <= 0) {
+    return 'To be confirmed'
+  }
+
+  return `S$ ${amount.toLocaleString()}`
 }
 
 function EmptyState({ text }) {
