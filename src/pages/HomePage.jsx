@@ -55,7 +55,9 @@ const fallbackCategoryCards = [
   {
     name: 'Sports',
     description: 'Fast, energetic action and athlete-focused moments.',
-    image: 'https://images.unsplash.com/photo-1517649763962-0c623066013b?auto=format&fit=crop&w=1400&q=80',
+    image: '/home-sports-card.jpeg',
+    imagePosition: 'center 52%',
+    lockImage: true,
   },
   {
     name: 'Events',
@@ -66,8 +68,8 @@ const fallbackCategoryCards = [
 
 const fallbackCreators = [
   {
-    id: 'featured-charles',
-    name: 'Aurelia Tan',
+    id: 'featured-alex-teo',
+    name: 'Alex Teo',
     tagline: 'Wedding Photographer',
     location: 'Singapore',
     rating: 5,
@@ -75,18 +77,18 @@ const fallbackCreators = [
     coverPhoto: 'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=1200&q=80',
   },
   {
-    id: 'featured-isa',
-    name: 'Theo Lim',
-    tagline: 'ROM Photographer',
+    id: 'featured-tammy-shuang',
+    name: 'Tammy Shuang',
+    tagline: 'Portrait Photographer',
     location: 'Singapore',
     rating: 4.9,
     startingPrice: 650,
     coverPhoto: 'https://images.unsplash.com/photo-1511285560929-80b456fea0bc?auto=format&fit=crop&w=1200&q=80',
   },
   {
-    id: 'featured-jo',
-    name: 'Maya Ong',
-    tagline: 'Portrait Photographer',
+    id: 'featured-yangraphs',
+    name: 'yangraphs',
+    tagline: 'Sports Photographer',
     location: 'Singapore',
     rating: 5,
     startingPrice: 500,
@@ -102,6 +104,8 @@ const fallbackCreators = [
     coverPhoto: 'https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=1200&q=80',
   },
 ]
+
+const featuredCreatorNames = ['Alex Teo', 'Tammy Shuang', 'yangraphs']
 
 const trustBadges = [
   { icon: '◎', label: 'Verified photographers' },
@@ -188,30 +192,35 @@ function HomePage() {
 
   const featuredCreators = useMemo(() => {
     if (!marketplaceCreators.length) {
-      return fallbackCreators
+      return fallbackCreators.slice(0, 3)
     }
 
-    return marketplaceCreators
-      .slice()
-      .sort((first, second) => {
-        const firstProfile = getPhotographerPublicProfile(first, users)
-        const secondProfile = getPhotographerPublicProfile(second, users)
-        return (secondProfile.rating || 0) - (firstProfile.rating || 0)
-      })
-      .slice(0, 3)
-      .map((creator, index) => {
-        const profile = getPhotographerPublicProfile(creator, users)
+    const creatorCards = marketplaceCreators.map((creator, index) => {
+      const profile = getPhotographerPublicProfile(creator, users)
 
-        return {
-          id: creator.id,
-          name: profile.name,
-          tagline: profile.tagline,
-          location: profile.location,
-          rating: profile.rating,
-          startingPrice: profile.startingPrice,
-          coverPhoto: profile.coverPhoto || creator.coverPhoto || creator.portfolioSamples?.[0] || fallbackCreators[index % fallbackCreators.length].coverPhoto,
-        }
-      })
+      return {
+        id: creator.id,
+        name: profile.name,
+        tagline: profile.tagline,
+        location: profile.location,
+        rating: profile.rating,
+        startingPrice: profile.startingPrice,
+        coverPhoto: profile.coverPhoto || creator.coverPhoto || creator.portfolioSamples?.[0] || fallbackCreators[index % fallbackCreators.length].coverPhoto,
+      }
+    })
+
+    const preferredCreators = featuredCreatorNames
+      .map((name) => creatorCards.find((creator) => creator.name?.toLowerCase() === name.toLowerCase()))
+      .filter(Boolean)
+
+    if (preferredCreators.length === featuredCreatorNames.length) {
+      return preferredCreators
+    }
+
+    return featuredCreatorNames.map((name, index) => {
+      const matchedCreator = preferredCreators.find((creator) => creator.name?.toLowerCase() === name.toLowerCase())
+      return matchedCreator || fallbackCreators[index]
+    })
   }, [marketplaceCreators, users])
 
   useEffect(() => {
@@ -226,6 +235,10 @@ function HomePage() {
         }
 
         const nextCards = fallbackCategoryCards.map((card) => {
+          if (card.lockImage) {
+            return card
+          }
+
           const aliases = categoryAliases[normalizeCategoryKey(card.name)] || new Set([normalizeCategoryKey(card.name)])
           const matchedRow = galleryRows.find((row) => aliases.has(normalizeCategoryKey(row.eventType)))
           const previewImage = matchedRow?.photos?.[0]?.image
@@ -541,6 +554,7 @@ function HomePage() {
                   src={category.image}
                   alt={category.name}
                   className="h-full w-full object-cover transition duration-700 group-hover:scale-105"
+                  style={category.imagePosition ? { objectPosition: category.imagePosition } : undefined}
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-[rgba(20,16,14,0.68)] via-[rgba(20,16,14,0.1)] to-transparent" />
                 <div className="absolute inset-x-0 bottom-0 p-6 text-white">
