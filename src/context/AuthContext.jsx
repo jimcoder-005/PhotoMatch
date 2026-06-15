@@ -1703,7 +1703,7 @@ export function AuthProvider({ children }) {
     setAuthPrompt({
       title: 'Create an account to use Smart Match',
       description:
-        'Smart Match saves your request details, recommends your top 5 photographers, and lets you message or save creators.',
+        'Smart Match saves your request details, recommends your top 3 photographers, and lets you message or save creators.',
       redirectTo: '/book',
       ...prompt,
     })

@@ -103,7 +103,7 @@ const loadingMessages = [
   'Comparing your budget with photographer rates...',
   'Matching your preferred photography style...',
   'Finding photographers near your location...',
-  'Ranking the top 5 best matches...',
+  'Ranking the top 3 best matches...',
 ]
 
 const durationOptions = ['1 hour', '2 hours', '3 hours', '4 hours', '6 hours', '8 hours', 'Full day']
@@ -516,7 +516,7 @@ function BookingPage() {
           Find Your Best Photographer Match
         </h1>
         <p className="mt-5 max-w-3xl text-lg leading-8 text-soft-ink">
-          Answer a few quick questions and Photomatch will recommend the top 5 photographers best
+          Answer a few quick questions and Photomatch will recommend the top 3 photographers best
           suited for your shoot.
         </p>
       </section>
@@ -594,7 +594,7 @@ function BookingPage() {
                 disabled={!canGoNext}
                 className="rounded-full bg-olive px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#46523f] disabled:cursor-not-allowed disabled:opacity-60"
               >
-                Find My Top 5 Matches
+                Find My Top 3 Matches
               </button>
             )}
           </div>
@@ -623,7 +623,7 @@ function BookingPage() {
         <section className="mt-10">
           <div className="flex flex-col gap-5 rounded-[2.6rem] border border-[color:var(--color-stroke)] bg-white/78 p-6 shadow-[0_20px_60px_rgba(73,56,37,0.08)] sm:flex-row sm:items-end sm:justify-between sm:p-8">
             <div>
-              <p className="text-sm font-semibold uppercase tracking-[0.3em] text-gold">Top 5 matches</p>
+              <p className="text-sm font-semibold uppercase tracking-[0.3em] text-gold">Top 3 matches</p>
               <h2 className="mt-4 font-display text-5xl leading-none text-ink sm:text-6xl">
                 Your best photographer matches are ready.
               </h2>
@@ -1119,7 +1119,7 @@ function buildMatches(answers, creators) {
       }
     })
     .sort((first, second) => second.matchScore - first.matchScore)
-    .slice(0, 5)
+    .slice(0, 3)
 }
 
 function getTypeScore(userType, creator) {
